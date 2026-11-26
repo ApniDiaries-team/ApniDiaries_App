@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RTCView } from "react-native-webrtc";
 import { getProfilePhotoUrl } from "../../../helper/DefaultImageUrl";
+import { Dimensions } from "react-native";
 
 // ─── ActiveVideoCall (native) ─────────────────────────────────────────────
 //
@@ -43,12 +44,14 @@ const ActiveVideoCall = ({
   // These are stream.toURL() strings, NOT refs
   localStreamURL,
   remoteStreamURL,
+  remoteTrackCount = 0,
   hasLocalStream = false,
   hasRemoteStream = false,
 }) => {
   const insets = useSafeAreaInsets();
   const photoUrl = getProfilePhotoUrl(contact?.avatar);
   const initials = contact?.name?.[0]?.toUpperCase() || "?";
+  const { width: W, height: H } = Dimensions.get("window");
 
   // ── Control button ──────────────────────────────────────────────────────
   const ControlBtn = ({ onPress, active, Icon, label, testID }) => (
@@ -69,13 +72,9 @@ const ActiveVideoCall = ({
     <View style={styles.container}>
       {/* ── Remote video — fills entire screen ── */}
       {hasRemoteStream && remoteStreamURL ? (
-        <RTCView
-          streamURL={remoteStreamURL}
-          style={styles.remoteVideo}
-          objectFit="cover"
-          mirror={false}
-          zOrder={0}
-        />
+        <View style={StyleSheet.absoluteFill}>
+          <RTCView key={`remote-${remoteTrackCount}`} streamURL={remoteStreamURL} style={{ flex: 1 }} objectFit='cover' mirror={false} zOrder={0} />
+        </View>
       ) : (
         // No-remote-stream placeholder
         <View style={styles.noRemotePlaceholder}>
@@ -91,19 +90,16 @@ const ActiveVideoCall = ({
       )}
 
       {/* ── Top gradient overlay ── */}
-      <View
-        style={[styles.topGradient, { paddingTop: insets.top + 8 }]}
-        pointerEvents="none"
-      />
+      <View style={[styles.topGradient, { paddingTop: insets.top + 8 }]} pointerEvents='none' />
 
       {/* ── Bottom gradient overlay ── */}
-      <View style={styles.bottomGradient} pointerEvents="none" />
+      <View style={styles.bottomGradient} pointerEvents='none' />
 
       {/* ── Overlay UI ── */}
       <View style={[styles.overlay, { paddingTop: insets.top + 8 }]}>
         {/* Top: name + timer */}
         <View style={styles.nameBox}>
-          <Text style={styles.contactName}>{contact?.name || "Unknown"}</Text>
+          <Text style={styles.contactName}>{contact?.name || 'Unknown'}</Text>
           <Text style={styles.durationText}>{duration}</Text>
         </View>
 
@@ -114,20 +110,17 @@ const ActiveVideoCall = ({
         <View style={styles.pipContainer}>
           {hasLocalStream && localStreamURL && isVideoOn ? (
             <RTCView
+              key='local-pip'
               streamURL={localStreamURL}
               style={styles.pipVideo}
-              objectFit="cover"
+              objectFit='cover'
               mirror={true}
               // mirror=true is LOCAL DISPLAY ONLY — WebRTC track to remote is unaffected
-              zOrder={1}
+              zOrder={2}
             />
           ) : (
             <View style={styles.pipOff}>
-              <VideoOff
-                size={18}
-                color="rgba(255,255,255,0.35)"
-                strokeWidth={1.5}
-              />
+              <VideoOff size={18} color='rgba(255,255,255,0.35)' strokeWidth={1.5} />
               <Text style={styles.pipOffLabel}>You</Text>
             </View>
           )}
@@ -137,54 +130,34 @@ const ActiveVideoCall = ({
         <View style={[styles.controls, { paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.controlsRow}>
             {/* Mute */}
-            <ControlBtn
-              testID="mute-btn"
-              onPress={onToggleMute}
-              active={isMuted}
-              Icon={isMuted ? MicOff : Mic}
-              label={isMuted ? "Unmute" : "Mute"}
-            />
+            <ControlBtn testID='mute-btn' onPress={onToggleMute} active={isMuted} Icon={isMuted ? MicOff : Mic} label={isMuted ? 'Unmute' : 'Mute'} />
 
             {/* Camera toggle */}
             <ControlBtn
-              testID="camera-btn"
+              testID='camera-btn'
               onPress={onToggleVideo}
               active={!isVideoOn}
               Icon={isVideoOn ? Video : VideoOff}
-              label={isVideoOn ? "Camera" : "Cam Off"}
+              label={isVideoOn ? 'Camera' : 'Cam Off'}
             />
 
             {/* End call — centre, bigger */}
             <View style={styles.ctrlWrap}>
-              <TouchableOpacity
-                testID="end-call-btn"
-                onPress={onEndCall}
-                activeOpacity={0.8}
-                style={styles.endBtn}
-              >
-                <Phone
-                  size={26}
-                  color="#fff"
-                  strokeWidth={2}
-                  style={{ transform: [{ rotate: "135deg" }] }}
-                />
+              <TouchableOpacity testID='end-call-btn' onPress={onEndCall} activeOpacity={0.8} style={styles.endBtn}>
+                <View style={{ transform: [{ rotate: '135deg' }] }}>
+                  <Phone size={26} color='#fff' strokeWidth={2} />
+                </View>
               </TouchableOpacity>
               <Text style={styles.ctrlLabel}>End</Text>
             </View>
 
             {/* Flip camera — always shown on native (every phone has F+B cam) */}
-            <ControlBtn
-              testID="flip-btn"
-              onPress={onSwitchCamera}
-              active={false}
-              Icon={SwitchCamera}
-              label="Flip"
-            />
+            <ControlBtn testID='flip-btn' onPress={onSwitchCamera} active={false} Icon={SwitchCamera} label='Flip' />
           </View>
         </View>
       </View>
     </View>
-  );
+  )
 };
 
 const styles = StyleSheet.create({

@@ -13,6 +13,7 @@ import { Palette } from "../constants/theme";
 import { useDarkMode } from "../context/DarkModeContext";
 import "../global.css";
 import { CallProvider } from "../pages/call-interface/context/CallContext";
+import { CallMediaProvider } from "../pages/call-interface/context/CallMediaProvider";
 
 function AppStatusBar({ pathname }: { pathname: string }) {
   const { isDarkMode } = useDarkMode();
@@ -45,6 +46,7 @@ export default function RootLayout() {
           <NotificationProvider>
             <ScrollProvider>
               <CallProvider>
+                <CallMediaProvider>
                 <>
                   <AppStatusBar pathname={pathname} />
                   <Stack
@@ -69,6 +71,7 @@ export default function RootLayout() {
                   {!shouldHideNav && <BottomNavBar />}
                   <Toast />
                 </>
+                </CallMediaProvider>
               </CallProvider>
             </ScrollProvider>
           </NotificationProvider>

@@ -6,17 +6,27 @@ import { formatDuration } from "../../../helper/formatDuration";
 const CallEventBubble = ({ call, isOutgoing, onCallAgain }) => {
   const { isDarkMode } = useDarkMode();
 
-  const isMissed = call.status === "missed";
+  const isMissed = call.status === "missed" || (isCancelled && !isOutgoing);
+  const isDeclined = call.status === "declined" || call.status === "rejected";
+  const isCancelled = call.status === "cancelled";
   const isVideo = (call.callType || call.type) === "video";
 
   const typeWord = isVideo ? "Video call" : "Voice call";
-  const directionWord = isMissed
-    ? "Missed"
-    : isOutgoing
-      ? "Outgoing"
-      : "Incoming";
+  const isNoAnswer = isMissed && isOutgoing;
+  const directionWord =
+    isCancelled && isOutgoing
+      ? 'Cancelled'
+      : isDeclined
+      ? 'Declined'
+      : isMissed && isOutgoing
+      ? 'No answer'
+      : isMissed
+      ? 'Missed'
+      : isOutgoing
+      ? 'Outgoing'
+      : 'Incoming'
 
-  const label = `${directionWord} ${typeWord.toLowerCase()}`;
+  const label = isNoAnswer ? "No answer" : `${directionWord} ${typeWord.toLowerCase()}`;
 
   const directionIconName = isMissed
     ? "PhoneMissed"

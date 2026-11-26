@@ -7,6 +7,7 @@ import {
   RTCPeerConnection,
   RTCSessionDescription,
   mediaDevices,
+  MediaStream
 } from "react-native-webrtc";
 import { AppContext } from "../context/AppContext";
 import { socket } from "../lib/sockets";
@@ -52,6 +53,7 @@ export default function useCall() {
   const [localStreamURL, setLocalStreamURL] = useState("");
   const [remoteStreamURL, setRemoteStreamURL] = useState("");
   const [isConnected, setIsConnected] = useState(false);
+  const [remoteTrackCount, setRemoteTrackCount] = useState(0);
 
   const { call, callStatus, endCall: contextEndCall } = useCallContext();
   const { user } = useContext(AppContext);
@@ -85,6 +87,7 @@ export default function useCall() {
     setLocalStreamURL("");
     setRemoteStreamURL("");
     setIsConnected(false);
+    setRemoteTrackCount(0);
 
     if (inCallManagerStarted.current) {
       try {
@@ -114,9 +117,9 @@ export default function useCall() {
     }
   }, [callStatus, cleanup]);
 
-  useEffect(() => {
-    return () => cleanup();
-  }, [cleanup]);
+  // useEffect(() => {
+  //   return () => cleanup();
+  // }, [cleanup]);
 
   // Start the audio session when the call becomes active
   useEffect(() => {
@@ -190,23 +193,29 @@ export default function useCall() {
       };
 
       pc.current.ontrack = (event) => {
-        const stream = event.streams?.[0];
-        if (!stream) return;
-        console.log("[WebRTC] ontrack, tracks:", stream.getTracks().length);
-        remoteStream.current = stream;
-        setRemoteStreamURL(stream.toURL());
-        setHasRemoteStream(true);
-      };
+        const track = event.track
+        if (!track) return
+        const existing = remoteStream.current ? remoteStream.current.getTracks() : []
+        if (existing.some((t) => t.id === track.id)) return
+
+        const next = new MediaStream([...existing, track])
+        remoteStream.current = next
+        console.log('[WebRTC] ontrack kind:', track.kind, 'total tracks:', next.getTracks().length)
+        setRemoteStreamURL(next.toURL())
+        setHasRemoteStream(true)
+        setRemoteTrackCount((c) => c + 1)
+      }
 
       // Fallback: react-native-webrtc sometimes only fires onaddstream
-      pc.current.onaddstream = (event) => {
-        const stream = event.stream;
-        if (!stream) return;
-        console.log("[WebRTC] onaddstream, tracks:", stream.getTracks().length);
-        remoteStream.current = stream;
-        setRemoteStreamURL(stream.toURL());
-        setHasRemoteStream(true);
-      };
+      // pc.current.onaddstream = (event) => {
+      //   const stream = event.stream;
+      //   if (!stream) return;
+      //   console.log("[WebRTC] onaddstream, tracks:", stream.getTracks().length);
+      //   remoteStream.current = stream;
+      //   setRemoteStreamURL(stream.toURL());
+      //   setHasRemoteStream(true);
+      //   setRemoteTrackCount((c) => c + 1);
+      // };
 
       return pc.current;
     })();
@@ -452,5 +461,6 @@ export default function useCall() {
     hasLocalStream,
     hasRemoteStream,
     isConnected,
+    remoteTrackCount,
   };
 }

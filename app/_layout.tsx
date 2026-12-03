@@ -43,6 +43,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <DarkModeProvider>
         <AppContextProvider>
+          <PushNotificationBridge />
           <NotificationProvider>
             <ScrollProvider>
               <CallProvider>
@@ -53,8 +54,8 @@ export default function RootLayout() {
                     screenOptions={{
                       headerShown: !shouldHideNav,
                       header: () => <NavBar />,
-                      animation: "slide_from_right",
-                      animationDuration: 220,
+                      animation: "fade_from_bottom",
+                      animationDuration: 190,
                       gestureEnabled: true,
                     }}
                   >

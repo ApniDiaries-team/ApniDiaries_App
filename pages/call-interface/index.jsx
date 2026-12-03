@@ -26,7 +26,8 @@ import IncomingVideoCall from "./components/IncomingVideoCall";
 import { AppContext } from "../../context/AppContext";
 import { Fonts, Palette } from "../../constants/theme";
 import { useDarkMode } from "../../context/DarkModeContext";
-import useCall from "../../hooks/useCall";
+// import useCall from "../../hooks/useCall";
+import { useCallMedia } from "./context/CallMediaProvider";
 import { socket } from "../../lib/sockets";
 import {
   getCallHistory,
@@ -249,9 +250,9 @@ const CallContainer = () => {
   const { user } = useContext(AppContext);
   const { isDarkMode } = useDarkMode();
   const pagePalette = isDarkMode ? Palette.dark : Palette.light;
-  const localVideoRef = useRef(null);
-  const remoteVideoRef = useRef(null);
-  const remoteAudioRef = useRef(null);
+  // const localVideoRef = useRef(null);
+  // const remoteVideoRef = useRef(null);
+  // const remoteAudioRef = useRef(null);
 
   const {
     call,
@@ -265,12 +266,12 @@ const CallContainer = () => {
   } = useCallContext();
 
   const callType = call?.callType;
-  const isCaller = call?.callerId === user?.id;
+  const isCaller = String(call?.callerId) === String(user?.id);
 
   const {
-    startCall,
-    acceptIncoming,
-    setupMedia,
+    // startCall,
+    // acceptIncoming,
+    // setupMedia,
     endCall: webrtcEndCall,
     toggleAudio,
     toggleVideo,
@@ -280,11 +281,18 @@ const CallContainer = () => {
     hasRemoteStream,
     localStreamURL,   // ✅ reactive state string
     remoteStreamURL,  // ✅ reactive state string
-  } = useCall(); // using without refs
+    remoteTrackCount,
+    isMuted,
+    isVideoOn,
+    isSpeaker,
+    handleToggleMute,
+    handleToggleVideo,
+    handleToggleSpeaker,
+  } = useCallMedia(); // using without refs
 
-  const [isMuted, setIsMuted] = useState(false);
-  const [isSpeaker, setIsSpeaker] = useState(call?.callType === "video");
-  const [isVideoOn, setIsVideoOn] = useState(true);
+  // const [isMuted, setIsMuted] = useState(false);
+  // const [isSpeaker, setIsSpeaker] = useState(call?.callType === "video");
+  // const [isVideoOn, setIsVideoOn] = useState(true);
   const [duration, setDuration] = useState(0);
   const [calls, setCalls] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -297,10 +305,10 @@ const CallContainer = () => {
     if (callStatus === "active") {
       const initTimer = async () => {
         try {
-          const isVideo = call?.callType === "video";
-          if (isVideo) {
-            setIsSpeaker(true);
-          }
+          // const isVideo = call?.callType === "video";
+          // if (isVideo) {
+          //   setIsSpeaker(true);
+          // }
           const stored = await AsyncStorage.getItem(CALL_START_TIME_KEY);
           if (stored) {
             callStartTimeRef.current = parseInt(stored, 10);
@@ -383,29 +391,29 @@ const CallContainer = () => {
 
   // ✅ Guard: prevent startCall/acceptIncoming from firing more than once per call.
   // Without this, re-renders while callStatus==="active" spawn multiple RTCPeerConnections.
-  const hasStartedRef = useRef(false);
+  // const hasStartedRef = useRef(false);
 
-  useEffect(() => {
-    if (callStatus === "active") {
-      if (hasStartedRef.current) return; // already started this call
-      hasStartedRef.current = true;
-      if (isCaller) startCall();
-      else acceptIncoming();
-    } else {
-      // Reset for next call when status leaves "active"
-      if (!["ringing"].includes(callStatus)) {
-        hasStartedRef.current = false;
-      }
-    }
-  }, [callStatus, isCaller]); // eslint-disable-line
+  // useEffect(() => {
+  //   if (callStatus === "active") {
+  //     if (hasStartedRef.current) return; // already started this call
+  //     hasStartedRef.current = true;
+  //     if (isCaller) startCall();
+  //     else acceptIncoming();
+  //   } else {
+  //     // Reset for next call when status leaves "active"
+  //     if (!["ringing"].includes(callStatus)) {
+  //       hasStartedRef.current = false;
+  //     }
+  //   }
+  // }, [callStatus, isCaller]); // eslint-disable-line
 
-  useEffect(() => {
-    if (callStatus === "ringing" && !incoming && call && isCaller) {
-      setupMedia().catch((err) =>
-        console.warn("[PreWarm] setupMedia failed:", err.message),
-      );
-    }
-  }, [callStatus, incoming, isCaller]); // eslint-disable-line
+  // useEffect(() => {
+  //   if (callStatus === "ringing" && !incoming && call && isCaller) {
+  //     setupMedia().catch((err) =>
+  //       console.warn("[PreWarm] setupMedia failed:", err.message),
+  //     );
+  //   }
+  // }, [callStatus, incoming, isCaller]); // eslint-disable-line
 
   const handleAudioCall = useCallback(
     (callObj) => {
@@ -440,21 +448,21 @@ const CallContainer = () => {
     contextEndCall();
   };
 
-  const handleToggleMute = () => {
-    setIsMuted((prev) => !prev);
-    toggleAudio();
-  };
+  // const handleToggleMute = () => {
+  //   setIsMuted((prev) => !prev);
+  //   toggleAudio();
+  // };
 
-  const handleToggleVideo = () => {
-    setIsVideoOn((prev) => !prev);
-    toggleVideo();
-  };
+  // const handleToggleVideo = () => {
+  //   setIsVideoOn((prev) => !prev);
+  //   toggleVideo();
+  // };
 
-  const handleToggleSpeaker = () => {
-    const next = !isSpeaker;
-    setIsSpeaker(next);
-    toggleSpeaker(next);
-  };
+  // const handleToggleSpeaker = () => {
+  //   const next = !isSpeaker;
+  //   setIsSpeaker(next);
+  //   toggleSpeaker(next);
+  // };
 
   const handleSwitchCamera = () => switchCamera();
 
@@ -514,6 +522,7 @@ const CallContainer = () => {
           remoteStreamURL={remoteStreamURL}
           hasLocalStream={hasLocalStream}
           hasRemoteStream={hasRemoteStream}
+          remoteTrackCount={remoteTrackCount}
         />
       );
     }

@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message"; // or your toast lib
 
+
 // Components
 import CallEventBubble from "./components/CallEventBubble";
 import ChatHeader from "./components/ChatHeader";
@@ -26,6 +27,7 @@ import DateDivider from "./components/DateDivider";
 import MessageBubble from "./components/MessageBubble";
 import MessageInput from "./components/MessageInput";
 import TypingIndicator from "./components/TypingIndicator";
+import OngoingCallBanner from "./components/OngoingCallBanner";
 // Services & Logic
 import { AppContext } from "../../context/AppContext";
 import { useDarkMode } from "../../context/DarkModeContext";
@@ -42,8 +44,16 @@ import { ensureConversationKey } from "../../services/e2eeConversation";
 import { blockUser, UnBlockUser } from "../../services/user.api";
 import { decryptMessage, encryptMessage } from "../../utils/encryption";
 import { useCall } from "../call-interface/context/CallContext";
+import { useMemo } from "react";
 
 const CHAT_SS_KEY = "apni_chat_session";
+
+const STATUS_RANK = { pending: 0, uploading: 0, sent: 1, delivered: 2, read: 3 };
+const normalizeStatus = (m) => {
+  if (m.status === "read" || m.status === "seen" || m.read_at || m.is_read) return "read";
+  if (m.status === "delivered" || m.delivered_at) return "delivered";
+  return "sent"; // default is single tick, never double
+};
 
 const ChatInterface = () => {
   const router = useRouter();
@@ -53,7 +63,10 @@ const ChatInterface = () => {
   // Context
   const { user, keysReady, keysNeedPassword, unlockKeysWithPassword } =
     useContext(AppContext);
-  const { initiateCall } = useCall();
+  const { initiateCall, call, callStatus } = useCall();
+  console.log("[Chat] call state:", callStatus, !!call);
+  const hasOngoingCall = !!call && (callStatus === "active" || callStatus === "ringing");
+  const goToCall = useCallback(() => router.navigate("/(protected)/calls"), [router]);
 
   // State
   const [isOptionsModalOpen, setIsOptionsModalOpen] = useState(false);
@@ -166,9 +179,7 @@ const ChatInterface = () => {
     const handleAppStateChange = (nextAppState) => {
       if (nextAppState === "active" && activeThreadId && isSessionLoaded && keysReady) {
         fetchMessages(activeThreadId);
-        getCallLogs(activeThreadId).then((res) => {
-          if (res?.data?.success) setCallLogs(res.data.logs);
-        });
+        fetchCallLogs(activeThreadId);
       }
     };
     const subscription = AppState.addEventListener("change", handleAppStateChange);
@@ -192,7 +203,7 @@ const ChatInterface = () => {
       _raw: plain === null && ciphertext ? m : undefined,
       timestamp: new Date(m.created_at || m.timestamp || Date.now()),
       isSent: String(m.sender_id ?? m.senderId) === String(user?.id),
-      status: m.status || "delivered",
+      status: normalizeStatus(m),
       mediaUrl: m.media_url || m.mediaUrl || null,
       mediaType: m.media_type || m.mediaType || null,
       onceView: m.once_view || false,
@@ -358,8 +369,8 @@ const ChatInterface = () => {
       }
 
       const incoming = decryptRawMessage(msg, key);
-      incoming.status = msg.status || "delivered";
       const isMine = incoming.isSent;
+      if (isMine) incoming.status = msg.status === "read" ? "read" : "sent";
 
       setMessages((prev) => {
         if (prev.some((m) => m.id === msg.id)) return prev;
@@ -386,12 +397,18 @@ const ChatInterface = () => {
 
           if (localIdx !== undefined) {
             const updated = [...prev];
-            updated[localIdx] = incoming;
+            updated[localIdx] = {
+              ...incoming,
+              clientKey: prev[localIdx].clientKey ?? prev[localIdx].id,
+            };
             return updated;
           }
         }
         return [incoming, ...prev]; // Prepend for newest-first order
       });
+      if (!isMine && AppState.currentState === 'active') {
+        socket.emit('mark_seen', { threadId: activeThreadId })
+      }
     };
 
 
@@ -417,6 +434,29 @@ const ChatInterface = () => {
       }
     };
 
+    const handleStatusUpdate = ({ threadId: tId, messageId, messageIds, status }) => {
+      if (tId && String(tId) !== String(activeThreadId)) return
+      const ids = messageIds || (messageId ? [messageId] : null)
+      const idSet = ids ? new Set(ids.map(String)) : null
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (!m.isSent) return m
+          if (idSet && !idSet.has(String(m.id))) return m
+          if ((STATUS_RANK[m.status] ?? 0) >= (STATUS_RANK[status] ?? 0)) return m
+          return { ...m, status }
+        }),
+      )
+    }
+
+    const handleSeenUpdated = ({ threadId: tId, userId: readerId }) => {
+      if (String(tId) !== String(activeThreadId)) return
+      if (String(readerId) === String(user?.id)) return
+      handleStatusUpdate({ threadId: tId, status: 'read' })
+    }
+
+    // const handleSeenAll = ({ threadId }) => handleStatusUpdate({ threadId, status: 'read' })
+
+
     const handleUserOffline = (userId) => {
       if (String(userId) === String(otherUserId)) {
         setContactData((prev) =>
@@ -435,14 +475,28 @@ const ChatInterface = () => {
       setTimeout(() => fetchCallLogs(activeThreadId), 500);
     };
 
+    const handleOnceViewOpened = ({ messageId }) => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          String(m.id) === String(messageId)
+            ? { ...m, onceViewOpened: true, mediaUrl: null }
+            : m,
+        ),
+      );
+    };
+
     socket.on("connect", handleReconnect);
     socket.on("receive_message", handleReceiveMessage);
     socket.on("typing", handleTyping);
     socket.on("stop_typing", handleStopTyping);
     socket.on("user_online", handleUserOnline);
+    socket.on("message_status", handleStatusUpdate);
+    // socket.on("messages_seen", handleSeenAll);
+    socket.on("seen_updated", handleSeenUpdated);
     socket.on("user_offline", handleUserOffline);
     socket.on("call:ended", handleCallEnded);
     socket.on("call:missed", handleCallMissed);
+    socket.on("once_view_opened", handleOnceViewOpened);
 
     return () => {
       socket.off("connect", handleReconnect);
@@ -450,9 +504,13 @@ const ChatInterface = () => {
       socket.off("typing", handleTyping);
       socket.off("stop_typing", handleStopTyping);
       socket.off("user_online", handleUserOnline);
+      socket.off("message_status", handleStatusUpdate);
+      // socket.off("messages_seen", handleSeenAll);
+      socket.off("seen_updated", handleSeenUpdated);
       socket.off("user_offline", handleUserOffline);
       socket.off("call:ended", handleCallEnded);
       socket.off("call:missed", handleCallMissed);
+      socket.off("once_view_opened", handleOnceViewOpened);
       socket.emit("leave_thread", { threadId: activeThreadId });
     };
   }, [activeThreadId, keysReady, user?.id, otherUserId]);
@@ -484,35 +542,52 @@ const ChatInterface = () => {
   }, [isUserTyping, activeThreadId]);
 
   // ─── Call Handlers ────────────────────────────────────────────────────────
-  const handleAudioCall = () => {
-    initiateCall({
-      receiverId: otherUserId,
-      threadId: activeThreadId,
-      callType: "audio",
-      contact: contactData,
-    });
-    router.replace("/(protected)/calls");
-  };
+  // const handleAudioCall = () => {
+  //   initiateCall({
+  //     receiverId: otherUserId,
+  //     threadId: activeThreadId,
+  //     callType: "audio",
+  //     contact: contactData,
+  //   });
+  //   router.replace("/(protected)/calls");
+  // };
 
-  const handleVideoCall = () => {
-    initiateCall({
-      receiverId: otherUserId,
-      threadId: activeThreadId,
-      callType: "video",
-      contact: contactData,
-    });
-    router.replace("/(protected)/calls");
-  };
+  // const handleVideoCall = () => {
+  //   initiateCall({
+  //     receiverId: otherUserId,
+  //     threadId: activeThreadId,
+  //     callType: "video",
+  //     contact: contactData,
+  //   });
+  //   router.replace("/(protected)/calls");
+  // };
 
-  const handleCallAgain = (callType, receiverId) => {
-    initiateCall({
-      receiverId,
-      threadId: activeThreadId,
-      callType,
-      contact: contactData,
-    });
-    router.replace("/(protected)/calls");
-  };
+  // const handleCallAgain = (callType, receiverId) => {
+  //   initiateCall({
+  //     receiverId,
+  //     threadId: activeThreadId,
+  //     callType,
+  //     contact: contactData,
+  //   });
+  //   router.replace("/(protected)/calls");
+  // };
+
+  // calll
+  const startCallFromChat = useCallback(
+  (callType, receiverId = otherUserId) => {
+    if (hasOngoingCall) { goToCall(); return; }   // don't start a 2nd call
+    initiateCall({ receiverId, threadId: activeThreadId, callType, contact: contactData });
+    router.push("/(protected)/calls");            // push, NOT replace → back returns to chat
+  },
+  [hasOngoingCall, goToCall, initiateCall, otherUserId, activeThreadId, contactData, router],
+);
+
+const handleAudioCall = () => startCallFromChat("audio");
+const handleVideoCall = () => startCallFromChat("video");
+const handleCallAgain = useCallback(
+  (callType, receiverId) => startCallFromChat(callType, receiverId),
+  [startCallFromChat],
+);
 
   // ─── Message Sending ──────────────────────────────────────────────────────
   const handleSendMessage = async (payload) => {
@@ -594,7 +669,7 @@ const ChatInterface = () => {
     if (files.length > 0) {
       for (const file of files) {
         const localId = `local-${Date.now()}-${Math.random()}`;
-        const isVideo = file.type?.startsWith("video/");
+        const isVideo = file.mimeType?.startsWith("video/") || file.type === "video";
 
         setMessages((prev) => [
           {
@@ -640,6 +715,7 @@ const ChatInterface = () => {
           );
         } catch (err) {
           console.error("Media upload failed:", err.message);
+          console.error("Upload error:", err.message, err.code, err.response?.status, err.response?.data);
           setMessages((prev) => prev.filter((m) => m.id !== localId));
           Toast.show({
             type: "error",
@@ -777,52 +853,41 @@ const ChatInterface = () => {
       default:
         break;
     }
-    fetchMessages(activeThreadId);
+    // fetchMessages(activeThreadId);
   };
 
   // ─── Grouping ─────────────────────────────────────────────────────────────
-  const combinedItems = [...messages, ...callLogs].sort(
-    (a, b) => b.timestamp - a.timestamp, // Sort descending (newest first)
-  );
-
-  const groupItemsByDate = (items) => {
-    const grouped = {};
-    items.forEach((item) => {
-      const dateKey = item.timestamp.toDateString();
-      if (!grouped[dateKey]) grouped[dateKey] = [];
-      grouped[dateKey].push(item);
-    });
-    return grouped;
-  };
-
-  const groupedItems = groupItemsByDate(combinedItems);
-
-  // FIX 2: Namespace keys by type so message IDs and call IDs can never collide
-  const flatListData = Object.entries(groupedItems).flatMap(([date, items]) => [
-    ...items.map((item) => ({
-      ...item,
-      id: item.direction ? `call-${item.id}` : `msg-${item.id}`,
-      _itemType: item.direction ? "call" : "message",
-    })),
-    { id: `date-${date}`, type: "date", date }, // Divider goes last so it's ABOVE in inverted list
-  ]);
-
-  // ─── Render ───────────────────────────────────────────────────────────────
-  const renderItem = ({ item }) => {
-    if (item.type === "date") {
-      return <DateDivider date={new Date(item.date)} />;
+const flatListData = useMemo(() => {
+  const combined = [...messages, ...callLogs].sort((a, b) => b.timestamp - a.timestamp)
+  const out = []
+  for (let i = 0; i < combined.length; i++) {
+    const item = combined[i]
+    out.push(item)
+    const next = combined[i + 1]
+    const day = item.timestamp.toDateString()
+    if (!next || next.timestamp.toDateString() !== day) {
+      out.push({ id: `date-${day}`, type: 'date', date: day })
     }
-    if (item._itemType === "call") {
-      return (
-        <CallEventBubble
-          call={item}
-          isOutgoing={item.direction === "outgoing"}
-          onCallAgain={handleCallAgain}
-        />
-      );
+  }
+  return out
+}, [messages, callLogs])
+
+const keyExtractor = useCallback((item) => {
+  if (item.type === 'date') return item.id
+  if (item.direction) return `call-${item.id}`
+  return `msg-${item.clientKey ?? item.id}`
+}, [])
+
+const renderItem = useCallback(
+  ({ item }) => {
+    if (item.type === 'date') return <DateDivider date={new Date(item.date)} />
+    if (item.direction) {
+      return <CallEventBubble call={item} isOutgoing={item.direction === 'outgoing'} onCallAgain={handleCallAgain} />
     }
-    return <MessageBubble message={item} isSent={item.isSent} />;
-  };
+    return <MessageBubble message={item} isSent={item.isSent} />
+  },
+  [handleCallAgain],
+)
 
   // ─── Unlock handler ───────────────────────────────────────────────────────
   const handleUnlockSubmit = async () => {
@@ -853,6 +918,7 @@ const ChatInterface = () => {
         onAudioCall={handleAudioCall}
         onVideoCall={handleVideoCall}
       />
+      {hasOngoingCall && <OngoingCallBanner call={call} callStatus={callStatus} onPress={goToCall} />}
       {/* Keys error banner */}
       {keysError && (
         <View style={styles.errorBanner}>
@@ -864,11 +930,8 @@ const ChatInterface = () => {
       {!keysReady && keysNeedPassword && (
         <View style={styles.unlockBanner}>
           <View style={styles.bannerRow}>
-            <Lock size={14} color="#92400e" />
-            <Text style={styles.bannerText}>
-              Enter your password to unlock your encrypted messages on this
-              device.
-            </Text>
+            <Lock size={14} color='#92400e' />
+            <Text style={styles.bannerText}>Enter your password to unlock your encrypted messages on this device.</Text>
           </View>
           <View style={styles.unlockInputRow}>
             <TextInput
@@ -876,52 +939,53 @@ const ChatInterface = () => {
               style={styles.unlockInput}
               value={unlockPassword}
               onChangeText={(v) => {
-                setUnlockPassword(v);
-                setUnlockError("");
+                setUnlockPassword(v)
+                setUnlockError('')
               }}
-              placeholder="Your account password"
-              autoComplete="current-password"
+              placeholder='Your account password'
+              autoComplete='current-password'
               editable={!unlockLoading}
             />
             <TouchableOpacity
-              style={[
-                styles.unlockButton,
-                (!unlockPassword || unlockLoading) &&
-                  styles.unlockButtonDisabled,
-              ]}
+              style={[styles.unlockButton, (!unlockPassword || unlockLoading) && styles.unlockButtonDisabled]}
               onPress={handleUnlockSubmit}
               disabled={!unlockPassword || unlockLoading}
             >
-              <Text style={styles.unlockButtonText}>
-                {unlockLoading ? "Unlocking…" : "Unlock"}
-              </Text>
+              <Text style={styles.unlockButtonText}>{unlockLoading ? 'Unlocking…' : 'Unlock'}</Text>
             </TouchableOpacity>
           </View>
-          {unlockError ? (
-            <Text style={styles.unlockErrorText}>{unlockError}</Text>
-          ) : null}
+          {unlockError ? <Text style={styles.unlockErrorText}>{unlockError}</Text> : null}
         </View>
       )}
 
       {/* Keys loading banner (not ready, no password needed) */}
       {!keysReady && !keysNeedPassword && (
         <View style={styles.loadingKeysBanner}>
-          <Lock size={14} color="#92400e" />
+          <Lock size={14} color='#92400e' />
           <Text style={styles.bannerText}>Loading encryption keys…</Text>
         </View>
       )}
 
       {/* E2E badge */}
-      <View style={[styles.encryptionBadge, { backgroundColor: isDarkMode ? "rgba(255,255,255,0.04)" : "#FFF1EC", borderRadius: 999, alignSelf: "center", paddingHorizontal: 12, marginVertical: 8 }]}>
+      <View
+        style={[
+          styles.encryptionBadge,
+          {
+            backgroundColor: isDarkMode ? 'rgba(255,255,255,0.04)' : '#FFF1EC',
+            borderRadius: 999,
+            alignSelf: 'center',
+            paddingHorizontal: 12,
+            marginVertical: 8,
+          },
+        ]}
+      >
         <Lock size={11} color={theme.textSecondary} />
-        <Text style={[styles.encryptionText, { color: theme.textSecondary, fontFamily: "Inter_500Medium" }]}>End-to-end encrypted</Text>
+        <Text style={[styles.encryptionText, { color: theme.textSecondary, fontFamily: 'Inter_500Medium' }]}>End-to-end encrypted</Text>
       </View>
 
       {/* Block banners */}
       {isBlocked && (
-        <View
-          style={[styles.blockBanner, { backgroundColor: theme.bgSecondary }]}
-        >
+        <View style={[styles.blockBanner, { backgroundColor: theme.bgSecondary }]}>
           <Text style={styles.blockText}>You blocked this contact. </Text>
           <TouchableOpacity onPress={handleUnblock}>
             <Text style={styles.unblockLink}>Unblock</Text>
@@ -930,59 +994,50 @@ const ChatInterface = () => {
       )}
       {isBlockedByOther && (
         <View style={styles.blockedByOtherBanner}>
-          <Text style={styles.blockedByOtherText}>
-            You can't reply to this conversation.
-          </Text>
+          <Text style={styles.blockedByOtherText}>You can't reply to this conversation.</Text>
         </View>
       )}
 
-      {loadingMessages ? (
-        <ActivityIndicator style={{ flex: 1 }} color={isDarkMode ? "#ED8936" : "#A23F00"} />
+      {loadingMessages && messages.length === 0 ? (
+        <ActivityIndicator style={{ flex: 1 }} color={isDarkMode ? '#ED8936' : '#A23F00'} />
       ) : (
         <FlatList
           ref={flatListRef}
           data={flatListData}
-          inverted // Index 0 is at bottom
-          keyExtractor={(item) => item.id}
+          inverted
+          keyExtractor={keyExtractor}
           renderItem={renderItem}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            backgroundColor: theme.bgPrimary,
-          }}
+          initialNumToRender={15}
+          maxToRenderPerBatch={8}
+          windowSize={9}
+          removeClippedSubviews={Platform.OS === 'android'}
+          keyboardShouldPersistTaps='handled'
+          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 14 }}
         />
       )}
 
-      {isContactTyping && !isBlocked && !isBlockedByOther && (
-        <TypingIndicator userName={contactData?.name} />
-      )}
+      {isContactTyping && !isBlocked && !isBlockedByOther && <TypingIndicator userName={contactData?.name} />}
 
       <MessageInput
         onSendMessage={handleSendMessage}
         isTyping={isUserTyping}
         onTypingChange={setIsUserTyping}
         disabled={isBlocked || isBlockedByOther}
-        placeholder={
-          isBlocked
-            ? "You blocked this contact"
-            : isBlockedByOther
-              ? "You can't reply"
-              : "Type a message..."
-        }
+        placeholder={isBlocked ? 'You blocked this contact' : isBlockedByOther ? "You can't reply" : 'Type a message...'}
       />
 
       <ChatOptionsModal
         isOpen={isOptionsModalOpen}
         onClose={() => setIsOptionsModalOpen(false)}
         onAction={(actionType) => {
-          handleQuickAction(actionType);
-          setIsOptionsModalOpen(false);
+          handleQuickAction(actionType)
+          setIsOptionsModalOpen(false)
         }}
         contactName={contactData?.name}
         isBlocked={isBlocked}
       />
     </Animated.View>
-  );
+  )
 };
 
 const styles = StyleSheet.create({

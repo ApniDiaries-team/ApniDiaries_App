@@ -35,14 +35,24 @@ export const createOrGetDirectThread = (userId) =>
 
 // ── Media upload — React Native FormData compatible ───────────────────────
 export const uploadChatMedia = (threadId, file, signal) => {
+  const mime =
+    file.mimeType ||
+    (file.type === "video" ? "video/mp4" : file.type === "image" ? "image/jpeg" : file.type) ||
+    "application/octet-stream";
+
+  const ext = mime.split("/")[1]?.split("+")[0] || "jpg";
+  const name = file.fileName || file.name || `upload-${Date.now()}.${ext}`;
+
   const formData = new FormData();
   formData.append("media", {
-    uri: file.uri,
-    type: file.type || "image/jpeg",
-    name: file.name || "upload.jpg",
+    uri: file.uri,   // keep "file://" on both platforms with axios/RN
+    type: mime,
+    name,
   });
+
   return api.post(`/api/chat/${threadId}/upload`, formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    headers: { 'Content-Type': 'multipart/form-data', Accept: 'application/json' },
     signal,
-  });
+    timeout: 120000,
+  })
 };

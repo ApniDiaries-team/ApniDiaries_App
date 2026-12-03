@@ -54,14 +54,27 @@ export async function initPushNotifications() {
       });
     }
 
-    const token = await getExpoToken();
-    await api.post("/api/push/subscribe", {
-      subscriptionType: "expo_push",
-      token,
-      platform: Platform.OS,
-      deviceId,
-      deviceName: Device.deviceName || Device.modelName || undefined,
-    });
+    // 3. Fetch server key
+    const keyRes = await api.get("/api/push/vapid-key");
+    const vapidKey = keyRes.data?.publicKey;
+    if (!vapidKey) {
+      console.warn("[Push] No VAPID key returned from server.");
+      return;
+    }
+
+    // 4. Get Expo push token
+    const projectId =
+      Constants.expoConfig?.extra?.eas?.projectId ??
+      process.env.EXPO_PUBLIC_PROJECT_ID;
+
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
+    const token = tokenData.data;
+
+    // 5. Register with backend
+    await api
+      .post("/api/push/subscribe", { token, platform: Platform.OS })
+      .catch((e) => console.warn("[Push] subscribe failed:", e.response?.status, e.message));
+    console.info("[Push] Subscribed successfully:", token);
   } catch (err) {
     console.warn("[Push] Registration failed:", err.message);
   }

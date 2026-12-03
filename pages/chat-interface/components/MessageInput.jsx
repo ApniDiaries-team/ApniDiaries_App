@@ -255,9 +255,8 @@ const MediaPreview = ({ files, onRemove }) => {
       style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}
     >
       {files.map((file, i) => {
-        const isVideo = file.type?.startsWith("video/");
-        const isDoc =
-          !file.type?.startsWith("image/") && !file.type?.startsWith("video/");
+        const isVideo = file.mimeType?.startsWith("video/") || file.type === "video";
+        const isDoc = !isVideo && !(file.mimeType?.startsWith("image/") || file.type === "image");
         return (
           <View
             key={i}

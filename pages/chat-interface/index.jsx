@@ -475,6 +475,16 @@ const ChatInterface = () => {
       setTimeout(() => fetchCallLogs(activeThreadId), 500);
     };
 
+    const handleOnceViewOpened = ({ messageId }) => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          String(m.id) === String(messageId)
+            ? { ...m, onceViewOpened: true, mediaUrl: null }
+            : m,
+        ),
+      );
+    };
+
     socket.on("connect", handleReconnect);
     socket.on("receive_message", handleReceiveMessage);
     socket.on("typing", handleTyping);
@@ -486,6 +496,7 @@ const ChatInterface = () => {
     socket.on("user_offline", handleUserOffline);
     socket.on("call:ended", handleCallEnded);
     socket.on("call:missed", handleCallMissed);
+    socket.on("once_view_opened", handleOnceViewOpened);
 
     return () => {
       socket.off("connect", handleReconnect);
@@ -499,6 +510,7 @@ const ChatInterface = () => {
       socket.off("user_offline", handleUserOffline);
       socket.off("call:ended", handleCallEnded);
       socket.off("call:missed", handleCallMissed);
+      socket.off("once_view_opened", handleOnceViewOpened);
       socket.emit("leave_thread", { threadId: activeThreadId });
     };
   }, [activeThreadId, keysReady, user?.id, otherUserId]);
@@ -657,7 +669,7 @@ const handleCallAgain = useCallback(
     if (files.length > 0) {
       for (const file of files) {
         const localId = `local-${Date.now()}-${Math.random()}`;
-        const isVideo = file.type?.startsWith("video/");
+        const isVideo = file.mimeType?.startsWith("video/") || file.type === "video";
 
         setMessages((prev) => [
           {
@@ -703,6 +715,7 @@ const handleCallAgain = useCallback(
           );
         } catch (err) {
           console.error("Media upload failed:", err.message);
+          console.error("Upload error:", err.message, err.code, err.response?.status, err.response?.data);
           setMessages((prev) => prev.filter((m) => m.id !== localId));
           Toast.show({
             type: "error",

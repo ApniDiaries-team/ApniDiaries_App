@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { MapPin, Plus, Search, X } from "lucide-react-native";
+import { MapPin, Plus, Search, SlidersHorizontal, X } from "lucide-react-native";
 import {
   useCallback,
   useContext,
@@ -165,6 +165,7 @@ const CommunityPosts = () => {
   const [mood, setMood] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [showCities, setShowCities] = useState(false);
 
   const searchRef = useRef(null);
   const loadingRef = useRef(false);
@@ -205,7 +206,7 @@ const CommunityPosts = () => {
     getCityPostCounts()
       .then((r) => {
         setCities(r.data?.data?.cities || []);
-        setTotalPosts(r.data?.data?.totalPosts || 0);
+        // setTotalPosts(r.data?.data?.totalPosts || 0);
       })
       .catch(() => { });
   }, []);
@@ -288,7 +289,7 @@ const CommunityPosts = () => {
   // ── List header ───────────────────────────────────────────────────────────────
   const ListHeader = () => (
     <View>
-      {cities.length > 0 && (
+      {showCities && cities.length > 0 && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -296,106 +297,97 @@ const CommunityPosts = () => {
           contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
         >
           <Pressable
-            onPress={() => setSelectedCity("all")}
+            onPress={() => {
+              setSelectedCity('all')
+              setShowCities(false)
+            }}
             style={{
               flexShrink: 0,
               paddingHorizontal: 14,
               paddingVertical: 6,
               borderRadius: 100,
-              backgroundColor: selectedCity === "all" ? S : surf,
+              backgroundColor: selectedCity === 'all' ? S : surf,
               borderWidth: 1,
-              borderColor: selectedCity === "all" ? "transparent" : bdr,
+              borderColor: selectedCity === 'all' ? 'transparent' : bdr,
             }}
           >
             <Text
               style={{
                 ...chipText,
-                color:
-                  selectedCity === "all"
-                    ? "#fff"
-                    : dk
-                      ? "rgba(255,255,255,0.6)"
-                      : "rgba(0,0,0,0.5)",
+                color: selectedCity === 'all' ? '#fff' : dk ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)',
               }}
             >
-              All · {totalPosts}
+              All
             </Text>
           </Pressable>
 
           {cities.map((city) => {
-            const active = selectedCity === city.name;
+            const active = selectedCity === city.name
+            const fg = active ? '#fff' : dk ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)'
             return (
               <Pressable
                 key={city.name}
-                onPress={() => setSelectedCity(active ? "all" : city.name)}
+                onPress={() => {
+                  setSelectedCity(active ? 'all' : city.name)
+                  setShowCities(false)
+                }}
                 style={{
                   flexShrink: 0,
-                  flexDirection: "row",
-                  alignItems: "center",
+                  flexDirection: 'row',
+                  alignItems: 'center',
                   gap: 4,
                   paddingHorizontal: 14,
                   paddingVertical: 6,
                   borderRadius: 100,
                   backgroundColor: active ? S : surf,
                   borderWidth: 1,
-                  borderColor: active ? "transparent" : bdr,
+                  borderColor: active ? 'transparent' : bdr,
                 }}
               >
-                <MapPin
-                  size={11}
-                  strokeWidth={2.5}
-                  color={
-                    active
-                      ? "#fff"
-                      : dk
-                        ? "rgba(255,255,255,0.6)"
-                        : "rgba(0,0,0,0.5)"
-                  }
-                />
-                <Text
-                  style={{
-                    ...chipText,
-                    color: active
-                      ? "#fff"
-                      : dk
-                        ? "rgba(255,255,255,0.6)"
-                        : "rgba(0,0,0,0.5)",
-                  }}
-                >
-                  {city.name}
-                </Text>
-                <Text
-                  style={{
-                    ...chipText,
-                    color: active
-                      ? "rgba(255,255,255,0.7)"
-                      : dk
-                        ? "rgba(255,255,255,0.35)"
-                        : "rgba(0,0,0,0.35)",
-                  }}
-                >
-                  · {city.postCount}
-                </Text>
+                <MapPin size={11} strokeWidth={2.5} color={fg} />
+                <Text style={{ ...chipText, color: fg }}>{city.name}</Text>
               </Pressable>
-            );
+            )
           })}
         </ScrollView>
+      )}
+
+      {/* Active city chip when the list is collapsed */}
+      {!showCities && selectedCity !== 'all' && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row' }}>
+          <Pressable
+            onPress={() => setSelectedCity('all')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 100,
+              backgroundColor: S,
+            }}
+          >
+            <MapPin size={11} strokeWidth={2.5} color='#fff' />
+            <Text style={{ ...chipText, color: '#fff' }}>{selectedCity}</Text>
+            <X size={12} color='#fff' />
+          </Pressable>
+        </View>
       )}
 
       {searchQuery.trim() ? (
         <View
           style={{
-            flexDirection: "row",
-            alignItems: "center",
+            flexDirection: 'row',
+            alignItems: 'center',
             gap: 8,
             marginHorizontal: 16,
             marginBottom: 8,
             paddingHorizontal: 12,
             paddingVertical: 8,
             borderRadius: 12,
-            backgroundColor: S + "0f",
+            backgroundColor: S + '0f',
             borderWidth: 1,
-            borderColor: S + "25",
+            borderColor: S + '25',
           }}
         >
           <Search size={12} color={S} />
@@ -404,36 +396,33 @@ const CommunityPosts = () => {
               fontSize: 12,
               flex: 1,
               fontFamily: Fonts.inter.regular,
-              color: dk ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)",
+              color: dk ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)',
             }}
           >
             <Text
               style={{
                 fontFamily: Fonts.inter.extrabold,
-                color: dk ? "#fff" : "#0f172a",
+                color: dk ? '#fff' : '#0f172a',
               }}
             >
               "{searchQuery}"
             </Text>
-            {"  "}
-            {filtered.length} {filtered.length === 1 ? "result" : "results"}
+            {'  '}
+            {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
           </Text>
           <Pressable
             onPress={() => {
-              setSearchQuery("");
-              setSearchOpen(false);
+              setSearchQuery('')
+              setSearchOpen(false)
             }}
             hitSlop={8}
           >
-            <X
-              size={12}
-              color={dk ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)"}
-            />
+            <X size={12} color={dk ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)'} />
           </Pressable>
         </View>
       ) : null}
     </View>
-  );
+  )
 
   // ── List empty ────────────────────────────────────────────────────────────────
   const ListEmpty = () => {
@@ -542,8 +531,8 @@ const CommunityPosts = () => {
         {/* Top row */}
         <View
           style={{
-            flexDirection: "row",
-            alignItems: "center",
+            flexDirection: 'row',
+            alignItems: 'center',
             gap: 10,
             paddingHorizontal: 16,
             paddingTop: 16,
@@ -554,8 +543,8 @@ const CommunityPosts = () => {
             {searchOpen ? (
               <View
                 style={{
-                  flexDirection: "row",
-                  alignItems: "center",
+                  flexDirection: 'row',
+                  alignItems: 'center',
                   gap: 8,
                   paddingHorizontal: 14,
                   paddingVertical: 8,
@@ -571,24 +560,19 @@ const CommunityPosts = () => {
                   autoFocus
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  placeholder="Search stories, places…"
-                  placeholderTextColor={
-                    dk ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"
-                  }
+                  placeholder='Search stories, places…'
+                  placeholderTextColor={dk ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'}
                   style={{
                     flex: 1,
                     fontSize: 14,
                     fontFamily: Fonts.inter.regular,
-                    color: dk ? "#fff" : "#0f172a",
+                    color: dk ? '#fff' : '#0f172a',
                     paddingVertical: 0,
                   }}
                 />
                 {searchQuery ? (
-                  <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
-                    <X
-                      size={13}
-                      color={dk ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)"}
-                    />
+                  <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+                    <X size={13} color={dk ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)'} />
                   </Pressable>
                 ) : null}
               </View>
@@ -598,7 +582,7 @@ const CommunityPosts = () => {
                   fontSize: 17,
                   fontFamily: Fonts.playfair.black,
                   letterSpacing: -0.4,
-                  color: dk ? "#fff" : "#0f172a",
+                  color: dk ? '#fff' : '#0f172a',
                 }}
               >
                 Community
@@ -609,36 +593,59 @@ const CommunityPosts = () => {
           {/* Search toggle */}
           <Pressable
             onPress={() => {
-              setSearchOpen((s) => !s);
-              if (!searchOpen) setTimeout(() => searchRef.current?.focus(), 60);
+              setSearchOpen((s) => !s)
+              if (!searchOpen) setTimeout(() => searchRef.current?.focus(), 60)
             }}
             style={{
               width: 36,
               height: 36,
               borderRadius: 16,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: searchOpen ? S + "18" : surf,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: searchOpen ? S + '18' : surf,
               borderWidth: 1,
               borderColor: bdr,
             }}
           >
-            {searchOpen ? (
-              <X size={15} color={S} />
-            ) : (
-              <Search
-                size={15}
-                color={dk ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.5)"}
+            {searchOpen ? <X size={15} color={S} /> : <Search size={15} color={dk ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)'} />}
+          </Pressable>
+
+          {/* City filter toggle */}
+          <Pressable
+            onPress={() => setShowCities((s) => !s)}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: showCities || selectedCity !== 'all' ? S + '18' : surf,
+              borderWidth: 1,
+              borderColor: bdr,
+            }}
+          >
+            <SlidersHorizontal size={15} color={showCities || selectedCity !== 'all' ? S : dk ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)'} />
+            {selectedCity !== 'all' && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 6,
+                  right: 6,
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: S,
+                }}
               />
             )}
           </Pressable>
 
           {/* Post button */}
           <Pressable
-            onPress={() => router.push("/create-post")}
+            onPress={() => router.push('/create-post')}
             style={{
-              flexDirection: "row",
-              alignItems: "center",
+              flexDirection: 'row',
+              alignItems: 'center',
               gap: 6,
               paddingHorizontal: 14,
               paddingVertical: 8,
@@ -651,12 +658,12 @@ const CommunityPosts = () => {
               elevation: 4,
             }}
           >
-            <Plus size={14} color="#fff" strokeWidth={3} />
+            <Plus size={14} color='#fff' strokeWidth={3} />
             <Text
               style={{
                 fontSize: 12,
                 fontFamily: Fonts.inter.extrabold,
-                color: "#fff",
+                color: '#fff',
               }}
             >
               Post
@@ -665,28 +672,16 @@ const CommunityPosts = () => {
         </View>
 
         {/* Mood tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 16 }}
-        >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
           {MOODS.map((m) => {
-            const active = mood === m.id;
+            const active = mood === m.id
             return (
-              <Pressable
-                key={m.id}
-                onPress={() => setMood(m.id)}
-                style={{ paddingHorizontal: 14, paddingVertical: 10 }}
-              >
+              <Pressable key={m.id} onPress={() => setMood(m.id)} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
                 <Text
                   style={{
                     fontSize: 12,
                     fontFamily: Fonts.inter.extrabold,
-                    color: active
-                      ? S
-                      : dk
-                        ? "rgba(255,255,255,0.45)"
-                        : "rgba(0,0,0,0.4)",
+                    color: active ? S : dk ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.4)',
                   }}
                 >
                   {m.label}
@@ -694,7 +689,7 @@ const CommunityPosts = () => {
                 {active && (
                   <View
                     style={{
-                      position: "absolute",
+                      position: 'absolute',
                       bottom: 0,
                       left: 14,
                       right: 14,
@@ -705,7 +700,7 @@ const CommunityPosts = () => {
                   />
                 )}
               </Pressable>
-            );
+            )
           })}
         </ScrollView>
       </View>
@@ -721,8 +716,8 @@ const CommunityPosts = () => {
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.4}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        removeClippedSubviews={Platform.OS === "android"}
+        keyboardShouldPersistTaps='handled'
+        removeClippedSubviews={Platform.OS === 'android'}
         maxToRenderPerBatch={5}
         windowSize={10}
         initialNumToRender={4}
@@ -730,21 +725,21 @@ const CommunityPosts = () => {
         // ── ADD: these 2 props wire up AudioManager ──────────────────────────
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged}
-      // ────────────────────────────────────────────────────────────────────
+        // ────────────────────────────────────────────────────────────────────
       />
 
       {/* ── FAB ──────────────────────────────────────────────────────────────── */}
       <Pressable
-        onPress={() => router.push("/create-post")}
+        onPress={() => router.push('/create-post')}
         style={{
-          position: "absolute",
+          position: 'absolute',
           bottom: insets.bottom + 20,
           right: 20,
           width: 56,
           height: 56,
           borderRadius: 28,
-          alignItems: "center",
-          justifyContent: "center",
+          alignItems: 'center',
+          justifyContent: 'center',
           backgroundColor: S,
           shadowColor: S,
           shadowOffset: { width: 0, height: 8 },
@@ -753,10 +748,10 @@ const CommunityPosts = () => {
           elevation: 8,
         }}
       >
-        <Plus size={24} color="#fff" strokeWidth={2.5} />
+        <Plus size={24} color='#fff' strokeWidth={2.5} />
       </Pressable>
     </View>
-  );
+  )
 };
 
 export default CommunityPosts;

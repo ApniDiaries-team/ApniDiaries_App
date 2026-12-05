@@ -13,6 +13,7 @@ import { Palette } from "../constants/theme";
 import { useDarkMode } from "../context/DarkModeContext";
 import "../global.css";
 import { CallProvider } from "../pages/call-interface/context/CallContext";
+import PushNotificationBridge from "../components/PushNotificationBridge";
 import { CallMediaProvider } from "../pages/call-interface/context/CallMediaProvider";
 
 function AppStatusBar({ pathname }: { pathname: string }) {

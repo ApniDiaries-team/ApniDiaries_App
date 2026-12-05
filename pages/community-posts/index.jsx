@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter} from "expo-router";
 import { MapPin, Plus, Search, SlidersHorizontal, X } from "lucide-react-native";
 import {
   useCallback,

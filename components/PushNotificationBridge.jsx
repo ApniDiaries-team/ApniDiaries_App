@@ -7,6 +7,7 @@ import {
   addPushTokenRefreshListener,
   getLastNotificationResponse,
 } from "../services/push.service";
+import { addForegroundDisplayListener } from "../services/push.service";
 
 const PENDING_DESTINATION_KEY = "apniDiariesPendingPushDestination";
 const HANDLED_RESPONSE_KEY = "apniDiariesLastPushResponse";
@@ -80,6 +81,8 @@ export default function PushNotificationBridge() {
       removeListener();
     };
   }, [handleResponse]);
+
+  useEffect(() => addForegroundDisplayListener(), []);
 
   useEffect(() => {
     if (!isBootstrapped || !user?.id) return;

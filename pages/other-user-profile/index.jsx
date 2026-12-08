@@ -23,6 +23,7 @@ import {
 } from "../../services/user.api";
 
 import { useDarkMode } from "../../context/DarkModeContext";
+import { safePush } from "../../utils/navigation";
 
 const OtherUserProfile = () => {
   const { theme, isDarkMode } = useDarkMode();
@@ -111,7 +112,7 @@ const OtherUserProfile = () => {
   };
 
   const handleMessageClick = () =>
-    router.push({
+    safePush(router, {
       pathname: "/chat-interface",
       params: {
         userId: userData?.user?.id,
@@ -122,7 +123,7 @@ const OtherUserProfile = () => {
     });
 
   const openConnections = (tab) => {
-    router.push({
+    safePush(router, {
       pathname: tab === "followers" ? "/followers" : "/following",
       params: { userId, tab },
     });
@@ -236,7 +237,7 @@ const OtherUserProfile = () => {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 80 }}
+        contentContainerStyle={{ paddingBottom: 112 }}
         showsVerticalScrollIndicator={false}
       >
         {/* PROFILE HEADER COMPONENT */}

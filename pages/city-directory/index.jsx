@@ -143,7 +143,7 @@ const CitiesDirectory = () => {
     >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 80 }}
+        contentContainerStyle={{ paddingBottom: 112 }}
       >
         <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
           {/* ── Header — matches web: mb-6 sm:mb-8 md:mb-12 ── */}

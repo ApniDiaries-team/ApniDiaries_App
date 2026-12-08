@@ -8,6 +8,7 @@ import {
   getLastNotificationResponse,
 } from "../services/push.service";
 import { addForegroundDisplayListener } from "../services/push.service";
+import { safePush } from "../utils/navigation";
 
 const PENDING_DESTINATION_KEY = "apniDiariesPendingPushDestination";
 const HANDLED_RESPONSE_KEY = "apniDiariesLastPushResponse";
@@ -25,12 +26,12 @@ function destinationFor(data = {}) {
   }
   if (["FRIEND_REQUEST", "FRIEND_REQUEST_ACCEPTED"].includes(type)) {
     if (type === "FRIEND_REQUEST_ACCEPTED" && actorId) {
-      return { pathname: "/(protected)/other-user-profile", params: { id: String(actorId) } };
+      return { pathname: "/(protected)/other-user-profile", params: { userId: String(actorId) } };
     }
     return { pathname: "/(protected)/notifications" };
   }
   if (["FRIEND_ACCEPTED", "NEW_FOLLOWER", "FOLLOW"].includes(type) && actorId) {
-    return { pathname: "/(protected)/other-user-profile", params: { id: String(actorId) } };
+    return { pathname: "/(protected)/other-user-profile", params: { userId: String(actorId) } };
   }
   if (["POST_LIKE", "NEW_COMMENT", "LIKE", "COMMENT"].includes(type)) {
     return { pathname: "/(protected)/community-posts", params: postId ? { postId: String(postId) } : {} };
@@ -58,7 +59,7 @@ export default function PushNotificationBridge() {
     }
     pendingRef.current = null;
     await AsyncStorage.removeItem(PENDING_DESTINATION_KEY);
-    router.push(destination);
+    safePush(router, destination);
   }, [isBootstrapped, router, user?.id]);
 
   const handleResponse = useCallback(async (data, identifier) => {

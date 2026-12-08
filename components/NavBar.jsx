@@ -14,10 +14,11 @@ import { AppContext } from "../context/AppContext";
 import { useDarkMode } from "../context/DarkModeContext";
 import { useNotifications } from "../context/NotificationContext";
 import { useScroll } from "../context/ScrollContext";
+import { safePush } from "../utils/navigation";
 import ComingSoonModal from "./common/ComingSoonModal";
 import DarkModeToggle from "./common/DarkModeToggle";
 
-const AUTH_ROUTES = ["/login", "/signup", "/forgotPassword"];
+const AUTH_ROUTES = ["/login", "/signup", "/forgotPassword", "/forgot-password"];
 
 // Dark mode: logo tinted to the light header colour. Light mode: original logo, no tint.
 // The Image is remounted (key) and the tint props are only passed in dark mode, so iOS
@@ -105,10 +106,24 @@ const LoggedInMenuModal = ({ visible, onClose, user, isDarkMode, onNavigate, onL
   );
 };
 
+const MenuItem = ({ label, onPress, danger, primary }) => (
+  <Pressable
+    onPress={onPress}
+    className={`py-3 ${primary ? "bg-brand-600 rounded-lg p-3 mt-2" : ""}`}
+    style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+  >
+    <Text
+      className={`text-base ${danger ? "text-red-500" : primary ? "text-white" : "text-brand-600"}`}
+    >
+      {label}
+    </Text>
+  </Pressable>
+);
+
 const NavBar = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, backendUrl, setUser, isBootstrapped } = useContext(
+  const { user, logout, isBootstrapped } = useContext(
     AppContext,
   ) || {
     user: null,
@@ -122,62 +137,43 @@ const NavBar = () => {
     Platform.OS === "ios"
       ? Math.max(insets.top, initialWindowMetrics?.insets?.top ?? 0)
       : insets.top;
-  const { isDarkMode, setDarkMode } = useDarkMode();
+  const { isDarkMode } = useDarkMode();
   const { unreadCount } = useNotifications();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const { isScrolling } = useScroll();
   const isUserLoggedIn = Boolean(user);
-  if (!isBootstrapped) return null;
 
-  if (AUTH_ROUTES.includes(pathname)) return null;
-  const MenuItem = ({ label, onPress, danger, primary }) => {
-    return (
-      <Pressable
-        onPress={onPress}
-        className={`py-3 ${primary ? "bg-brand-600 rounded-lg p-3 mt-2" : ""}`}
-        style={({ pressed }) => [pressed && { opacity: 0.6 }]}
-      >
-        <Text
-          className={`text-base ${danger ? "text-red-500" : primary ? "text-white" : "text-brand-600"}`}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
+  useEffect(() => {
+    setMenuOpen((prev) => (prev ? false : prev));
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isScrolling) {
+      setMenuOpen((prev) => (prev ? false : prev));
+    }
+  }, [isScrolling]);
+
+  if (!isBootstrapped || AUTH_ROUTES.includes(pathname)) return null;
 
   const onLogout = async () => {
+    setMenuOpen(false);
     try {
-      await api.post(
-        `${backendUrl}/api/user/logout`,
-        {},
-        { withCredentials: true },
-      );
+      await logout?.();
     } catch (e) {
       console.log(e.message);
     } finally {
-      // setDarkMode(false); // Optional: reset theme on logout
-      setUser(null);
-      setMenuOpen(false);
       router.replace("/login");
     }
   };
 
   const navigateTo = (path) => {
     setMenuOpen(false);
-    router.push(path);
+    requestAnimationFrame(() => {
+      safePush(router, path);
+    });
   };
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (isScrolling) {
-      setMenuOpen(false);
-    }
-  }, [isScrolling]);
   return (
     <>
       <View
@@ -205,7 +201,7 @@ const NavBar = () => {
       >
         {/* Logo */}
         <Pressable
-          onPress={() => router.push(isUserLoggedIn ? "/landing" : "/home")}
+          onPress={() => safePush(router, isUserLoggedIn ? "/landing" : "/home")}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Go to home"
@@ -246,7 +242,7 @@ const NavBar = () => {
             </>
           )} */}
 
-          <Pressable onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel="Notifications">
+          <Pressable onPress={() => safePush(router, '/notifications')} accessibilityRole="button" accessibilityLabel="Notifications">
             <View style={{ width:28,height:28,alignItems:'center',justifyContent:'center' }}>
               <Feather name="bell" size={23} color={iconColor(isDarkMode,isUserLoggedIn)} />
               {unreadCount>0 && <View style={{ position:'absolute',top:-3,right:-4,backgroundColor:'#BA1A1A',borderRadius:10,minWidth:16,height:16,paddingHorizontal:4,alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:isDarkMode?'#0B0E14':'#FFF8F6' }}>
@@ -260,243 +256,49 @@ const NavBar = () => {
         </View>
       </View>
 
-      {/* Hamburger Menu Overlay */}
+      {/* Guest Menu Overlay */}
       {menuOpen && !isUserLoggedIn && (
         <>
           <Pressable
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              zIndex: 99,
-            }}
+            className="absolute top-[79px] left-0 right-0 bottom-0 z-10"
             onPress={() => setMenuOpen(false)}
           />
-          {isUserLoggedIn ? (
-            /* Fullscreen Menu for Logged-in Users */
-            <>
-              <View
-                className="absolute top-0 left-0 right-0 z-[100]"
-                style={{
-                  flex: 1,
-                  backgroundColor: isDarkMode ? "#0B0E14" : "#ffffff",
-                }}
-              >
-                {/* Internal Header */}
-                <View
-                  className="flex-row justify-between items-center px-5"
-                  style={{ height: 70 + insets.top, paddingTop: insets.top }}
-                >
-                  <Pressable
-                    onPress={() => {
-                      setMenuOpen(false);
-                      router.push("/home");
-                    }}
-                  >
-                    <Image
-                      source={Logo}
-                      style={{
-                        height: 70,
-                        width: 110,
-                        left: -15,
-                        tintColor: isDarkMode ? "#fff" : undefined,
-                      }}
-                      resizeMode="contain"
-                    />
-                  </Pressable>
-
-                  <Pressable onPress={() => setMenuOpen(false)}>
-                    <Feather
-                      name="x"
-                      size={28}
-                      color={isDarkMode ? "#fff" : "#A23F00"}
-                    />
-                  </Pressable>
-                </View>
-
-                {/* Menu Content */}
-                <ScrollView
-                  style={{ maxHeight: Math.max(160, height - 70 - insets.top - 58 - insets.bottom) }}
-                  contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 }}
-                  showsVerticalScrollIndicator
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {/* User Info Header */}
-                  <View
-                    style={{
-                      backgroundColor: isDarkMode
-                        ? "rgba(31, 41, 55, 0.5)"
-                        : "#FFF1EC",
-                      borderRadius: 16,
-                      padding: 16,
-                      marginBottom: 24,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 16,
-                    }}
-                  >
-                    <View
-                      style={{
-                        height: 56,
-                        width: 56,
-                        borderRadius: 28,
-                        overflow: "hidden",
-                        backgroundColor: "#A23F00",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {user?.avatar ? (
-                        <Image
-                          source={{ uri: user.avatar }}
-                          style={{ height: "100%", width: "100%" }}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Feather name="user" size={28} color="#fff" />
-                      )}
-                    </View>
-                    <View>
-                      <Text
-                        style={{
-                          fontFamily: Fonts.playfair.bold,
-                          fontSize: 20,
-                          color: isDarkMode ? "#fff" : "#111827",
-                        }}
-                      >
-                        {user?.name}
-                      </Text>
-                      <Text
-                        style={{
-                          fontSize: 14,
-                          color: isDarkMode ? "#d1d5db" : "#4b5563",
-                        }}
-                      >
-                        {user?.email}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Menu Items */}
-                  {[
-                    { id: "home", label: "Home", path: "/" },
-                    { id: "trips", label: "Trips", path: "/trips" },
-                    { id: "cities", label: "Cities", path: "/cities" },
-                    { id: "packages", label: "Packages", path: "/packages" },
-                    { id: "bikes", label: "Bikes", path: "/bike-rentals" },
-                    { id: "hostels", label: "Hostels", path: "/hostels" },
-                    { id: "notifications", label: "Notifications", path: "/notifications" },
-                    { id: "settings", label: "Settings", path: "/settings" },
-                    {
-                      id: "contact-us",
-                      label: "Contact Us",
-                      path: "/contact-us",
-                    },
-                  ].map((item) => (
-                    <Pressable
-                      key={item.id}
-                      onPress={() => {
-                        navigateTo(item.path);
-                        setMenuOpen(false);
-                      }}
-                      className="py-4"
-                    >
-                      <Text
-                        style={{
-                          fontSize: 18,
-                          fontWeight: "500",
-                          color: isDarkMode ? "#e5e7eb" : "#374151",
-                        }}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-
-                  {/* Divider Line */}
-                  <View
-                    className="my-2 h-[1px]"
-                    style={{
-                      backgroundColor: isDarkMode ? "#374151" : "#f3f4f6",
-                    }}
-                  />
-
-                  {/* Dark Mode Row */}
-                  <View className="flex-row justify-between items-center py-4">
-                    <Text
-                      style={{
-                        fontWeight: "500",
-                        fontSize: 16,
-                        color: isDarkMode ? "#e5e7eb" : "#374151",
-                      }}
-                    >
-                      Dark Mode
-                    </Text>
-                    <DarkModeToggle />
-                  </View>
-
-                  {/* Logout Button */}
-                  <Pressable onPress={onLogout} className="py-4 items-center">
-                    <Text
-                      style={{
-                        fontWeight: "600",
-                        fontSize: 16,
-                        color: "#ef4444",
-                      }}
-                    >
-                      Logout
-                    </Text>
-                  </Pressable>
-                </ScrollView>
-              </View>
-            </>
-          ) : (
-            /* Guest Menu Overlay (Slide in below navbar) */
-            <>
-              {/* Overlay BELOW navbar */}
-              <Pressable
-                className="absolute top-[79px] left-0 right-0 bottom-0 z-10"
-                onPress={() => setMenuOpen(false)}
+          <View className="absolute top-[80px] left-0 right-0 items-center z-[11]">
+            <View
+              className={`w-[100%] bg-white p-5 shadow-xl ${isDarkMode ? "bg-dark-card" : ""}`}
+            >
+              <MenuItem
+                label="Log In"
+                onPress={() => navigateTo("/login")}
               />
-              {/* Floating menu card */}
-              <View className="absolute top-[80px] left-0 right-0 items-center z-[11]">
-                <View
-                  className={`w-[100%] bg-white p-5 shadow-xl ${isDarkMode ? "bg-dark-card" : ""}`}
-                >
-                  <MenuItem
-                    label="Log In"
-                    onPress={() => navigateTo("/login")}
-                  />
 
-                  <Pressable
-                    className="mt-4 bg-brand-600 py-[14px] rounded-xl items-center"
-                    onPress={() => navigateTo("/signup")}
-                  >
-                    <Text className="text-white text-base font-semibold">
-                      Join Now!
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            </>
-          )}
+              <Pressable
+                className="mt-4 bg-brand-600 py-[14px] rounded-xl items-center"
+                onPress={() => navigateTo("/signup")}
+              >
+                <Text className="text-white text-base font-semibold">
+                  Join Now!
+                </Text>
+              </Pressable>
+            </View>
+          </View>
         </>
       )}
 
-      <LoggedInMenuModal
-        visible={menuOpen && isUserLoggedIn}
-        onClose={() => setMenuOpen(false)}
-        user={user}
-        isDarkMode={isDarkMode}
-        onNavigate={navigateTo}
-        onLogout={onLogout}
-        topInset={topInset}
-        bottomInset={insets.bottom}
-      />
+      {menuOpen && isUserLoggedIn && (
+        <LoggedInMenuModal
+          visible={true}
+          onClose={() => setMenuOpen(false)}
+          user={user}
+          isDarkMode={isDarkMode}
+          onNavigate={navigateTo}
+          onLogout={onLogout}
+          topInset={topInset}
+          bottomInset={insets.bottom}
+        />
+      )}
 
-      <ComingSoonModal isOpen={showModal} onClose={() => setShowModal(false)} />
+      {showModal && <ComingSoonModal isOpen={true} onClose={() => setShowModal(false)} />}
     </>
   );
 };

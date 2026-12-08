@@ -17,6 +17,7 @@ import { Fonts, Palette } from "../../constants/theme";
 import { AppContext } from "../../context/AppContext";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { socket } from "../../lib/sockets";
+import { safePush } from "../../utils/navigation";
 import {
   getUnseenMissedCallCount,
   markAllMissedCallsSeen,
@@ -272,7 +273,7 @@ const CityFriendList = () => {
         (f) => String(f.id) === String(senderId),
       );
       if (friend) {
-        router.push({
+        safePush(router, {
           pathname: "/chat-interface",
           params: {
             userId: friend.id,
@@ -328,7 +329,7 @@ const CityFriendList = () => {
     const canMessage = friend.isFriend || visibility === "public";
 
     if (canMessage) {
-      router.push({
+      safePush(router, {
         pathname: "/chat-interface",
         params: {
           userId: friend.id,
@@ -347,7 +348,7 @@ const CityFriendList = () => {
       case "friends":
         break;
       case "followers":
-        router.push({ pathname: "/followers", params: { userId: user?.id, tab: "followers" } });
+        safePush(router, { pathname: "/followers", params: { userId: user?.id, tab: "followers" } });
         break;
       case "calls":
         markAllMissedCallsSeen().catch(() => {});

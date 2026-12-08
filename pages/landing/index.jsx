@@ -8,6 +8,7 @@ import ComingSoonModal from '../../components/common/ComingSoonModal'
 import { Fonts, Palette } from '../../constants/theme'
 import { AppContext } from '../../context/AppContext'
 import { useDarkMode } from '../../context/DarkModeContext'
+import { safePush } from '../../utils/navigation'
 
 const journeys = [
   {
@@ -107,7 +108,7 @@ export default function LandingPage() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: palette.surface }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 26, paddingBottom: 28, gap: 18 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 26, paddingBottom: 112, gap: 18 }}>
         <View style={{ marginBottom: 4 }}>
           <Text style={{ fontFamily: Fonts.inter.medium, fontSize: 14, color: palette.textVariant }}>YOUR NEXT ADVENTURE STARTS HERE</Text>
           <Text style={{ fontFamily: Fonts.playfair.bold, fontSize: 30, lineHeight: 38, color: palette.text, marginTop: 8 }}>
@@ -116,7 +117,7 @@ export default function LandingPage() {
           <Text style={{ fontFamily: Fonts.inter.regular, fontSize: 16, color: palette.textVariant, marginTop: 5 }}>Where will you go today?</Text>
         </View>
         {journeys.map((item) => (
-          <JourneyCard key={item.title} item={item} onPress={() => (item.comingSoon ? setShowComingSoon(true) : router.push(item.path))} />
+          <JourneyCard key={item.title} item={item} onPress={() => (item.comingSoon ? setShowComingSoon(true) : safePush(router, item.path))} />
         ))}
       </ScrollView>
       <ComingSoonModal isOpen={showComingSoon} onClose={() => setShowComingSoon(false)} />

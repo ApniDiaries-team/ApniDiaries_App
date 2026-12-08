@@ -26,6 +26,7 @@ import { useDarkMode } from "../../context/DarkModeContext";
 import { getPopularCities, searchCities } from "../../data/cities";
 import { getProfilePhotoUrl } from "../../helper/DefaultImageUrl";
 import { createPostApi } from "../../services/posts.api";
+import { safeNavigate } from "../../utils/navigation";
 
 const { width } = Dimensions.get("window");
 
@@ -1740,12 +1741,12 @@ const CreatePost = () => {
             {
               text: "Leave",
               style: "destructive",
-              onPress: () => router.push("/community-posts"),
+              onPress: () => safeNavigate(router, "/community-posts"),
             },
           ]
         );
       } else {
-        router.push("/community-posts");
+        safeNavigate(router, "/community-posts");
       }
     }
   };
@@ -1772,7 +1773,7 @@ const CreatePost = () => {
       const files = mediaItems;
       await createPostApi(postData, files, music || null);
       Alert.alert("Story shared! 🎉", "", [
-        { text: "OK", onPress: () => router.push("/community-posts") },
+        { text: "OK", onPress: () => safeNavigate(router, "/community-posts") },
       ]);
     } catch {
       Alert.alert("Error", "Failed to share. Please try again.");
@@ -1937,7 +1938,7 @@ const CreatePost = () => {
           style={{
             paddingHorizontal: 20,
             paddingTop: 12,
-            paddingBottom: insets.bottom + 16,
+            paddingBottom: Math.max(insets.bottom, 12) + 84,
             borderTopWidth: 1,
             borderTopColor: bdr,
           }}

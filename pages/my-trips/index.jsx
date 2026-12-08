@@ -134,7 +134,7 @@ const MyTrips = () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32, paddingTop: 40 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 112, paddingTop: 40 }}>
         <View style={{ width: "100%", maxWidth: 1280, alignSelf: "center", paddingHorizontal: isDesktop ? 64 : 20 }}>
           <View style={{ flexDirection: isDesktop ? "row" : "column", alignItems: isDesktop ? "center" : "flex-start", justifyContent: "space-between", gap: 16, paddingBottom: 32, marginBottom: 32, borderBottomWidth: 1, borderBottomColor: isDarkMode ? "rgba(255,255,255,0.1)" : colors.border }}>
             <View style={{ flex: 1 }}>

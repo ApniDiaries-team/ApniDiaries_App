@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -343,19 +344,22 @@ export const CallProvider = ({ children }) => {
     setTimeout(() => setCallStatus(null), 2000);
   }, [call?.id]);
 
+  const value = useMemo(
+    () => ({
+      call,
+      incoming,
+      callStatus,
+      isRestored,
+      initiateCall,
+      acceptCall,
+      rejectCall,
+      endCall,
+    }),
+    [call, incoming, callStatus, isRestored, endCall],
+  );
+
   return (
-    <CallContext.Provider
-      value={{
-        call,
-        incoming,
-        callStatus,
-        isRestored,
-        initiateCall,
-        acceptCall,
-        rejectCall,
-        endCall,
-      }}
-    >
+    <CallContext.Provider value={value}>
       {children}
     </CallContext.Provider>
   );

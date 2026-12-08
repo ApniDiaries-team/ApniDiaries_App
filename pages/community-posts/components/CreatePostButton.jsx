@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 import Button from '../../../components/ui/Button'
+import { safePush } from '../../../utils/navigation'
 
 const CreatePostButton = () => {
   const router = useRouter()
 
   const handleCreatePost = () => {
-    router.push('/create-post')
+    safePush(router, '/create-post')
   }
 
   return (

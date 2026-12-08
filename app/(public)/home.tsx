@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { safePush } from "../../utils/navigation";
 
 const { width, height } = Dimensions.get("window");
 
@@ -129,7 +130,7 @@ export default function LandingScreen() {
               <Animated.View style={{ transform: [{ scale: btnScale }] }}>
                 <Pressable
                   style={styles.btn}
-                  onPress={() => router.push("/(auth)/login")}
+                  onPress={() => safePush(router, "/login")}
                   onPressIn={handlePressIn}
                   onPressOut={handlePressOut}
                   android_ripple={{

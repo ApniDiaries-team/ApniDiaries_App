@@ -5,16 +5,19 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import BottomNavBar from "../components/BottomNavBar";
 import NavBar from "../components/NavBar";
+import PushNotificationBridge from "../components/PushNotificationBridge";
+import { Palette } from "../constants/theme";
 import AppContextProvider from "../context/AppContext";
-import { DarkModeProvider } from "../context/DarkModeContext";
+import { DarkModeProvider, useDarkMode } from "../context/DarkModeContext";
 import { NotificationProvider } from "../context/NotificationContext";
 import { ScrollProvider } from "../context/ScrollContext";
-import { Palette } from "../constants/theme";
-import { useDarkMode } from "../context/DarkModeContext";
 import "../global.css";
 import { CallProvider } from "../pages/call-interface/context/CallContext";
-import PushNotificationBridge from "../components/PushNotificationBridge";
 import { CallMediaProvider } from "../pages/call-interface/context/CallMediaProvider";
+
+const HIDE_NAV_ROUTES_EXACT = ["/", "/home", "/login", "/signup", "/forgot-password", "/forgotPassword"];
+const HIDE_NAV_ROUTES_INCLUDES = ["/chat-interface", "/calls"];
+const renderNavHeader = () => <NavBar />;
 
 function AppStatusBar({ pathname }: { pathname: string }) {
   const { isDarkMode } = useDarkMode();
@@ -28,18 +31,42 @@ function AppStatusBar({ pathname }: { pathname: string }) {
   );
 }
 
-export default function RootLayout() {
+function RootNavigationShell() {
   const pathname = usePathname();
-
-  // Exact match for public or specific routes
-  const hideNavRoutesExact = ["/", "/home", "/login", "/signup", "/forgot-password"];
-  // Substring match for feature routes
-  const hideNavRoutesIncludes = ["/chat-interface", "/calls"];
-
   const shouldHideNav =
-    hideNavRoutesExact.includes(pathname) ||
-    hideNavRoutesIncludes.some((route) => pathname.includes(route));
+    HIDE_NAV_ROUTES_EXACT.includes(pathname) ||
+    HIDE_NAV_ROUTES_INCLUDES.some((route) => pathname.includes(route));
 
+  return (
+    <>
+      <AppStatusBar pathname={pathname} />
+      <Stack
+        screenOptions={{
+          headerShown: !shouldHideNav,
+          header: renderNavHeader,
+          animation: "fade_from_bottom",
+          animationDuration: 190,
+          gestureEnabled: true,
+          freezeOnBlur: true,
+        }}
+      >
+        <Stack.Screen
+          name="index"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="(public)"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="(protected)" />
+      </Stack>
+      {!shouldHideNav && <BottomNavBar />}
+      <Toast />
+    </>
+  );
+}
+
+export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <DarkModeProvider>
@@ -49,30 +76,7 @@ export default function RootLayout() {
             <ScrollProvider>
               <CallProvider>
                 <CallMediaProvider>
-                <>
-                  <AppStatusBar pathname={pathname} />
-                  <Stack
-                    screenOptions={{
-                      headerShown: !shouldHideNav,
-                      header: () => <NavBar />,
-                      animation: "fade_from_bottom",
-                      animationDuration: 190,
-                      gestureEnabled: true,
-                    }}
-                  >
-                    <Stack.Screen
-                      name="index"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="(public)"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen name="(protected)" />
-                  </Stack>
-                  {!shouldHideNav && <BottomNavBar />}
-                  <Toast />
-                </>
+                  <RootNavigationShell />
                 </CallMediaProvider>
               </CallProvider>
             </ScrollProvider>

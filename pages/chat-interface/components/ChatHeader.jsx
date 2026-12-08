@@ -8,6 +8,7 @@ import { AppContext } from "../../../context/AppContext";
 import { useDarkMode } from "../../../context/DarkModeContext";
 import { getProfilePhotoUrl } from "../../../helper/DefaultImageUrl";
 import { formatLastActive } from "../../../helper/LastActiveFormatter";
+import { safePush } from "../../../utils/navigation";
 
 const ChatHeader = ({ contact, onMoreOptions, onAudioCall, onVideoCall }) => {
   const insets = useSafeAreaInsets();
@@ -17,9 +18,10 @@ const ChatHeader = ({ contact, onMoreOptions, onAudioCall, onVideoCall }) => {
   const handleBackPress = () => router.back();
 
   const handleProfilePress = () => {
-    router.push({
+    if (!contact?.id) return;
+    safePush(router, {
       pathname: "/other-user-profile",
-      params: { userId: contact?.id },
+      params: { userId: contact.id },
     });
   };
 

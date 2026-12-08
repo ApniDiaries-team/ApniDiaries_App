@@ -13,6 +13,7 @@ import { Fonts, Palette } from "../../constants/theme";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { getCityById } from "../../services/cityDetails.api";
 import { transformCity } from "../../utils/cityTransform";
+import { safePush } from "../../utils/navigation";
 import CityHeader from "./components/CityHeader";
 import CommunityPostsTab from "./components/CommunityPostsTab";
 import TripPlanningTab from "./components/TripPlanningTab";
@@ -69,13 +70,13 @@ const CityDetails = () => {
   const handlePlanTrip = () => setActiveTab("planning");
 
   const handleCreatePost = () =>
-    router.push({
+    safePush(router, {
       pathname: "/create-post",
       params: { cityName: city?.name },
     });
 
   const handleCreateTrip = (tripData) =>
-    router.push({
+    safePush(router, {
       pathname: "/my-trips",
       params: { newTrip: JSON.stringify({ ...tripData, city: city?.name }) },
     });
@@ -173,7 +174,7 @@ const CityDetails = () => {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 80 }}
+        contentContainerStyle={{ paddingBottom: 112 }}
       >
         <View style={{ paddingHorizontal: 16 }}>
           <CityHeader

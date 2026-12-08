@@ -3,6 +3,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { Fonts, Palette } from "../../../constants/theme";
 import { useDarkMode } from "../../../context/DarkModeContext";
 import { getProfilePhotoUrl } from "../../../helper/DefaultImageUrl";
+import { safePush } from "../../../utils/navigation";
 
 const SuggestedFriends = ({ suggestions, onAddFriend }) => {
   const router = useRouter();
@@ -15,7 +16,7 @@ const SuggestedFriends = ({ suggestions, onAddFriend }) => {
 
   const openProfile = (person) => {
     if (!person?.id || !person?.name) return;
-    router.push({ pathname: "/other-user-profile", params: { userId: person.id } });
+    safePush(router, { pathname: "/other-user-profile", params: { userId: person.id } });
   };
 
   return (

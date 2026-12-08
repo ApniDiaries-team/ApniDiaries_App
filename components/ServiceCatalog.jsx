@@ -6,6 +6,7 @@ import { ActivityIndicator,Image,ImageBackground,Pressable,ScrollView,Text,TextI
 import api from '../api/axios';
 import { Fonts,Palette } from '../constants/theme';
 import { useDarkMode } from '../context/DarkModeContext';
+import { safePush } from '../utils/navigation';
 
 const DATA={
   bikes:{url:'api/bike-rentals',title:'Rent Your Freedom',sub:'Premium motorcycles for unforgettable journeys across the most breathtaking terrains.',hero:'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?w=1600',heading:'Curated Fleet',copy:'Maintained to perfection. Ready for your next adventure.',placeholder:'Where to?'},
@@ -39,7 +40,7 @@ export default function ServiceCatalog({type}){
      </View>
     </View>
    </ImageBackground>
-   {type==='packages'&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:20,paddingTop:18,gap:10}}>{tabs.map(([id,label,icon])=>{const active=id===type;return <Pressable key={id} onPress={()=>router.push('/'+(id==='bikes'?'bike-rentals':id))} style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:17,paddingVertical:11,borderRadius:99,backgroundColor:active?c.primary:c.surfaceLowest,borderWidth:active?0:1,borderColor:c.outlineVariant}}>{id==='bikes'?<MaterialCommunityIcons name="motorbike" size={17} color={active?c.onPrimary:c.text}/>:<Feather name={icon} size={15} color={active?c.onPrimary:c.text}/>}<Text style={{color:active?c.onPrimary:c.text,fontFamily:Fonts.inter.semibold,fontSize:13}}>{label}</Text></Pressable>})}</ScrollView>}
+   {type==='packages'&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:20,paddingTop:18,gap:10}}>{tabs.map(([id,label,icon])=>{const active=id===type;return <Pressable key={id} onPress={()=>safePush(router, '/'+(id==='bikes'?'bike-rentals':id))} style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:17,paddingVertical:11,borderRadius:99,backgroundColor:active?c.primary:c.surfaceLowest,borderWidth:active?0:1,borderColor:c.outlineVariant}}>{id==='bikes'?<MaterialCommunityIcons name="motorbike" size={17} color={active?c.onPrimary:c.text}/>:<Feather name={icon} size={15} color={active?c.onPrimary:c.text}/>}<Text style={{color:active?c.onPrimary:c.text,fontFamily:Fonts.inter.semibold,fontSize:13}}>{label}</Text></Pressable>})}</ScrollView>}
    <View style={{paddingHorizontal:20,paddingTop:type==='packages'?28:32}}>
     <Text style={{color:c.text,fontFamily:Fonts.playfair.bold,fontSize:27}}>{conf.heading}</Text>
     <Text style={{color:c.textVariant,fontFamily:Fonts.inter.regular,fontSize:14,lineHeight:21,marginTop:5}}>{conf.copy}</Text>

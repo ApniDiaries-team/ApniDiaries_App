@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppContext } from "../../../context/AppContext";
 import useWebRTC from "../../../hooks/useCall";
 import { useCall } from "./CallContext";
@@ -56,15 +56,20 @@ const [isSpeaker, setIsSpeaker] = useState(false);
   }
 }, [callStatus, call?.callType]);
 
-const handleToggleMute = () => { setIsMuted((p) => !p); media.toggleAudio(); };
-const handleToggleVideo = () => { setIsVideoOn((p) => !p); media.toggleVideo(); };
-const handleToggleSpeaker = () => {
-  const next = !isSpeaker;
-  setIsSpeaker(next);
-  media.toggleSpeaker(next);
-};
+const handleToggleMute = useCallback(() => { setIsMuted((p) => !p); media.toggleAudio(); }, [media]);
+const handleToggleVideo = useCallback(() => { setIsVideoOn((p) => !p); media.toggleVideo(); }, [media]);
+const handleToggleSpeaker = useCallback(() => {
+  setIsSpeaker((prev) => {
+    const next = !prev;
+    media.toggleSpeaker(next);
+    return next;
+  });
+}, [media]);
 
-const value = { ...media, isMuted, isVideoOn, isSpeaker, handleToggleMute, handleToggleVideo, handleToggleSpeaker };
+const value = useMemo(
+  () => ({ ...media, isMuted, isVideoOn, isSpeaker, handleToggleMute, handleToggleVideo, handleToggleSpeaker }),
+  [media, isMuted, isVideoOn, isSpeaker, handleToggleMute, handleToggleVideo, handleToggleSpeaker],
+);
 
   return <MediaContext.Provider value={value}>{children}</MediaContext.Provider>;
 };

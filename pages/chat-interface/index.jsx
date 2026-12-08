@@ -43,6 +43,7 @@ import {
 import { ensureConversationKey } from "../../services/e2eeConversation";
 import { blockUser, UnBlockUser } from "../../services/user.api";
 import { decryptMessage, encryptMessage } from "../../utils/encryption";
+import { safePush } from "../../utils/navigation";
 import { useCall } from "../call-interface/context/CallContext";
 import { useMemo } from "react";
 
@@ -577,7 +578,7 @@ const ChatInterface = () => {
   (callType, receiverId = otherUserId) => {
     if (hasOngoingCall) { goToCall(); return; }   // don't start a 2nd call
     initiateCall({ receiverId, threadId: activeThreadId, callType, contact: contactData });
-    router.push("/(protected)/calls");            // push, NOT replace → back returns to chat
+    safePush(router, "/(protected)/calls");            // push, NOT replace → back returns to chat
   },
   [hasOngoingCall, goToCall, initiateCall, otherUserId, activeThreadId, contactData, router],
 );
@@ -833,10 +834,12 @@ const handleCallAgain = useCallback(
   const handleQuickAction = async (actionType) => {
     switch (actionType) {
       case "view-profile":
-        router.push({
-          pathname: `/${contactData?.name}`,
-          params: { userId: contactData?.id, userName: contactData?.name },
-        });
+        if (contactData?.id) {
+          safePush(router, {
+            pathname: "/other-user-profile",
+            params: { userId: contactData.id },
+          });
+        }
         break;
       case "search":
         console.log("search");

@@ -9,6 +9,7 @@ import CoverPhotoSection from "./components/CoverPhotoSection";
 // import PrivacySettingsSection from './components/PrivacySettingsSection'
 import TravelPreferencesSection from "./components/TravelPreferencesSection";
 import UnsavedChangesModal from "./components/UnsavedChangesModal";
+import { safeNavigate } from "../../utils/navigation";
 
 const EditPersonalDetails = () => {
   const router = useRouter();
@@ -253,7 +254,7 @@ const EditPersonalDetails = () => {
     if (hasUnsavedChanges) {
       setShowUnsavedModal(true);
     } else {
-      router.push("/personal-profile");
+      safeNavigate(router, "/personal-profile");
     }
   };
 
@@ -396,6 +397,7 @@ const EditPersonalDetails = () => {
           borderWidth: 1,
           borderColor: isDarkMode ? "#374151" : "#f3f4f6",
           bottom: 10,
+          marginBottom: 80,
         }}
       >
         <View style={{ flexDirection: "flex", gap: 12, height: 100 }}>
@@ -464,7 +466,7 @@ const EditPersonalDetails = () => {
         onClose={() => setShowUnsavedModal(false)}
         onDiscard={() => {
           setShowUnsavedModal(false);
-          router.push("/personal-profile");
+          safeNavigate(router, "/personal-profile");
         }}
         onSave={async () => {
           setShowUnsavedModal(false);

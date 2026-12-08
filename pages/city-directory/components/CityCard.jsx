@@ -5,6 +5,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import Icon from "../../../components/AppIcon";
 import { Fonts } from "../../../constants/theme";
 import { useDarkMode } from "../../../context/DarkModeContext";
+import { safePush } from "../../../utils/navigation";
 
 const CityCard = ({ city }) => {
   const router = useRouter();
@@ -17,7 +18,7 @@ const CityCard = ({ city }) => {
 
   // matches web handlePlanTrip exactly
   const handlePlanTrip = () => {
-    router.push({
+    safePush(router, {
       pathname: "/trips",
       params: { cityId: city?.id, cityName: city?.name },
     });
@@ -25,7 +26,7 @@ const CityCard = ({ city }) => {
 
   // matches web handleViewPosts exactly
   const handleViewPosts = () => {
-    router.push({
+    safePush(router, {
       pathname: "/city-details",
       params: { id: city?.id },
     });
@@ -33,7 +34,7 @@ const CityCard = ({ city }) => {
 
   // matches web handleViewPackages exactly
   const handleViewPackages = () => {
-    router.push({
+    safePush(router, {
       pathname: "/city-details",
       params: { id: city?.id },
     });

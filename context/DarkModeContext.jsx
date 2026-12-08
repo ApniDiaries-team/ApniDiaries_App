@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { Appearance } from "react-native";
@@ -60,13 +61,16 @@ export const DarkModeProvider = ({ children }) => {
     await AsyncStorage.setItem("theme", enabled ? "dark" : "light");
   }, [setColorScheme]);
 
-  const value = {
-    isDarkMode,
-    toggleDarkMode,
-    setDarkMode,
-    mounted,
-    theme: isDarkMode ? darkTheme : lightTheme,
-  };
+  const value = useMemo(
+    () => ({
+      isDarkMode,
+      toggleDarkMode,
+      setDarkMode,
+      mounted,
+      theme: isDarkMode ? darkTheme : lightTheme,
+    }),
+    [isDarkMode, toggleDarkMode, setDarkMode, mounted],
+  );
 
   return (
     <DarkModeContext.Provider value={value}>

@@ -8,8 +8,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fonts, Palette } from "../constants/theme";
 import { AppContext } from "../context/AppContext";
 import { useDarkMode } from "../context/DarkModeContext";
+import { safeNavigate } from "../utils/navigation";
 
-const AUTH_ROUTES = ["/login", "/signup", "/forgotPassword"];
+const AUTH_ROUTES = ["/login", "/signup", "/forgotPassword", "/forgot-password"];
 const BOTTOM_TABS = [
   { id: "community", label: "Community", path: "/community-posts", icon: "home" },
   { id: "messages", label: "Messages", path: "/chat-list", icon: "message-circle" },
@@ -18,7 +19,7 @@ const BOTTOM_TABS = [
 ];
 
 const BottomTab = ({ tab, active, color, isDarkMode, onPress }) => {
-  const progress = React.useRef(new Animated.Value(active ? 1 : 0)).current;
+  const [progress] = React.useState(() => new Animated.Value(active ? 1 : 0));
 
   React.useEffect(() => {
     const animation = Animated.timing(progress, {
@@ -44,68 +45,71 @@ const BottomTab = ({ tab, active, color, isDarkMode, onPress }) => {
   };
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={tab.label}
-      hitSlop={4}
-      style={({ pressed }) => ({
-        flex: 0,
-
-        width: 72,
-        height: 60,
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: pressed ? 0.88 : 1,
-        transform: [{ scale: pressed ? 0.97 : 1 }],
-      })}
+    <View
+      style={{
+        flex: 1,
+        height: 58,
+        position: "relative",
+      }}
     >
-      <View style={{ width: "100%", height: 60, alignItems: "center", justifyContent: "center", paddingVertical: 2 }}>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: "absolute",
-              top: 3,
-
-              width: 80,
-              height: 54,
-              alignSelf: "center",
-
-              borderRadius: 18,
-              backgroundColor: isDarkMode ? "rgba(237,137,54,0.15)" : "#FFF1EC",
-            },
-            activeBackground,
-          ]}
-        />
-        <View style={{ width: "100%", height: 30, alignItems: "center", justifyContent: "center" }}>
-          <Animated.View style={iconMotion}>
-            <Feather name={tab.icon} size={21} color={color} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: "absolute",
+            top: 2,
+            bottom: 2,
+            left: 3,
+            right: 3,
+            borderRadius: 18,
+            backgroundColor: isDarkMode ? "rgba(237,137,54,0.16)" : "#FFF1EC",
+          },
+          activeBackground,
+        ]}
+      />
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={tab.label}
+        hitSlop={4}
+        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      >
+        <View
+          style={{
+            height: 58,
+            width: "100%",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 6,
+          }}
+        >
+          <Animated.View style={[{ alignItems: "center", justifyContent: "center" }, iconMotion]}>
+            <Feather name={tab.icon} size={20} color={color} />
           </Animated.View>
+          {active && (
+            <Animated.View style={{ opacity: progress, width: "100%", marginTop: 3 }}>
+              <Text
+                numberOfLines={1}
+                allowFontScaling={false}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                style={{
+                  textAlign: "center",
+                  includeFontPadding: false,
+                  fontSize: 11,
+                  lineHeight: 14,
+                  fontFamily: Fonts.inter.bold,
+                  color,
+                }}
+              >
+                {tab.label}
+              </Text>
+            </Animated.View>
+          )}
         </View>
-        {active && (
-          <Animated.View style={{ opacity: progress, width: 80, alignSelf: "center", paddingHorizontal: 2 }}>
-            <Text
-              numberOfLines={1}
-              allowFontScaling={false}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-              style={{
-                textAlign: "center",
-                includeFontPadding: false,
-                fontSize: 11,
-                lineHeight: 18,
-                fontFamily: Fonts.inter.bold,
-                color,
-              }}
-            >
-              {tab.label}
-            </Text>
-          </Animated.View>
-        )}
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 };
 
@@ -125,7 +129,12 @@ const BottomNavBar = () => {
 
   return (
     <View
+      pointerEvents="box-none"
       style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
         zIndex: 100,
         paddingHorizontal: 10,
         paddingTop: 4,
@@ -136,11 +145,10 @@ const BottomNavBar = () => {
       <View
         style={{
           width: "100%",
-          height: 64,
+          height: 68,
           flexDirection: "row",
           alignItems: "center",
-          justifyContent: "space-between",
-          paddingHorizontal: 20,
+          paddingHorizontal: 8,
           backgroundColor: surface,
           borderRadius: 24,
           borderWidth: 1,
@@ -171,7 +179,7 @@ const BottomNavBar = () => {
               onPress={() => {
                 if (isActive) return;
                 Haptics.selectionAsync().catch(() => {});
-                router.navigate(tab.path);
+                safeNavigate(router, tab.path);
               }}
             />
           );

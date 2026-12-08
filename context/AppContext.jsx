@@ -1,5 +1,5 @@
 // import AsyncStorage from "@react-native-async-storage/async-storage";
-// import React, { createContext, useEffect, useRef, useState } from "react";
+// import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 // import { AppState } from "react-native";
 // import api from "../api/axios";
 // import { initSocket, socket } from "../lib/sockets.js";
@@ -381,7 +381,7 @@
 
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import api from "../api/axios";
 import { initSocket, socket } from "../lib/sockets.js";
@@ -757,23 +757,34 @@ const AppContextProvider = ({ children }) => {
     return () => { mounted = false }
   }, [])
 
+  const value = useMemo(
+    () => ({
+      backendUrl,
+      user,
+      setUser,
+      checkAuth,
+      login,
+      logout,
+      isLoading,
+      isAuthenticating,
+      keysReady,
+      keysNeedPassword,
+      unlockKeysWithPassword,
+      isBootstrapped,
+    }),
+    [
+      backendUrl,
+      user,
+      isLoading,
+      isAuthenticating,
+      keysReady,
+      keysNeedPassword,
+      isBootstrapped,
+    ],
+  );
+
   return (
-    <AppContext.Provider
-      value={{
-        backendUrl,
-        user,
-        setUser,
-        checkAuth,
-        login,
-        logout,
-        isLoading,
-        isAuthenticating,
-        keysReady,
-        keysNeedPassword,
-        unlockKeysWithPassword,
-        isBootstrapped,
-      }}
-    >
+    <AppContext.Provider value={value}>
       {children}
     </AppContext.Provider>
   );

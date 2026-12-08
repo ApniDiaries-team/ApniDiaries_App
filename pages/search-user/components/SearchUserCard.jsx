@@ -4,6 +4,7 @@ import Icon from '../../../components/AppIcon';
 import { Fonts, Palette } from '../../../constants/theme';
 import { useDarkMode } from '../../../context/DarkModeContext';
 import { getProfilePhotoUrl } from '../../../helper/DefaultImageUrl';
+import { safePush } from '../../../utils/navigation';
 
 const SearchUserCard = ({ userList = [], searchQuery }) => {
   const router = useRouter();
@@ -25,7 +26,7 @@ const SearchUserCard = ({ userList = [], searchQuery }) => {
 
   const openProfile = (person) => {
     const id = person?.id ?? person?._id;
-    if (id != null) router.push({ pathname: '/other-user-profile', params: { userId: String(id) } });
+    if (id != null) safePush(router, { pathname: '/other-user-profile', params: { userId: String(id) } });
   };
 
   return (

@@ -16,6 +16,7 @@ import { useDarkMode } from '../../context/DarkModeContext';
 import { AppContext } from '../../context/AppContext';
 import { Fonts } from '../../constants/theme';
 import { deleteAccount, getUserSettings, updateUserSettings } from '../../services/settings.api';
+import { safePush } from '../../utils/navigation';
 
 // ── Dropdown Select (matches web designs exactly) ─────────────────────────────
 const Dropdown = ({ label, description, options, value, onChange, isDarkMode }) => {
@@ -472,7 +473,7 @@ const SettingsPage = () => {
             isDarkMode={isDarkMode}
           />
           <Pressable
-            onPress={() => router.push('/(protected)/pair-device')}
+            onPress={() => safePush(router, '/(protected)/pair-device')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 14, borderRadius: 12, backgroundColor: isDarkMode ? '#1A1F29' : '#FFF1EC', borderWidth: 1, borderColor: isDarkMode ? 'rgba(237,137,54,0.35)' : '#E1BFB2' }}
           >
             <Icon name="Smartphone" size={17} color={isDarkMode ? '#ED8936' : '#A23F00'} />
@@ -553,7 +554,7 @@ const SettingsPage = () => {
         </View>
 
       </ScrollView>
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 18, backgroundColor: bgCard, borderTopWidth: 1, borderTopColor: border }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 96, backgroundColor: bgCard, borderTopWidth: 1, borderTopColor: border }}>
         <Pressable
           onPress={handleSave}
           disabled={saving}

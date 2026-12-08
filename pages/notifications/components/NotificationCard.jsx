@@ -6,6 +6,7 @@ import Button from '../../../components/ui/Button'
 import { useDarkMode } from '../../../context/DarkModeContext'
 import { Fonts, Palette } from '../../../constants/theme'
 import { getProfilePhotoUrl } from '../../../helper/DefaultImageUrl'
+import { safePush } from '../../../utils/navigation'
 
 const NotificationCard = ({ notification, onAccept, onDecline, onMarkAsRead }) => {
   const router = useRouter()
@@ -46,10 +47,10 @@ const NotificationCard = ({ notification, onAccept, onDecline, onMarkAsRead }) =
       case 'follow':
       case 'like':
       case 'comment':
-        router.push({ pathname: '/other-user-profile', params: { userId: notification.userId } })
+        safePush(router, { pathname: '/other-user-profile', params: { userId: notification.userId } })
         break
       case 'message':
-        router.push({
+        safePush(router, {
           pathname: '/chat-interface',
           params: {
             userId: notification.userId,
@@ -58,7 +59,7 @@ const NotificationCard = ({ notification, onAccept, onDecline, onMarkAsRead }) =
         })
         break
       case 'missed_call':
-        router.push('/chat-list') // Or call history if exists
+        safePush(router, '/chat-list') // Or call history if exists
         break
       default:
         break

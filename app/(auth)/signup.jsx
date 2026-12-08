@@ -23,6 +23,7 @@ import {
 } from "../../utils/encryption.js";
 import AuthLayout from "./AuthLayout";
 import FormField from "../../components/common/FormField";
+import { safePush } from "../../utils/navigation";
 
 // ---------------------------------------------------------------------------
 // AsyncStorage keys (mirrors web STORAGE_KEYS exactly)
@@ -886,7 +887,7 @@ export default function Signup() {
       {/* Footer */}
       <View className='mt-6 flex-row items-center justify-center'>
         <Text className='text-[13px] text-[#6B5A4A]'>Already have an account? </Text>
-        <Text className='text-[13px] text-[#E87722] font-semibold' onPress={() => router.push('/login')}>
+        <Text className='text-[13px] text-[#E87722] font-semibold' onPress={() => safePush(router, '/login')}>
           Log In
         </Text>
       </View>

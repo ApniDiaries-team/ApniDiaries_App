@@ -11,6 +11,7 @@ import {
 import Toast from "react-native-toast-message";
 import api from "../../api/axios";
 import { decryptPrivateKey, encryptPrivateKey } from "../../utils/encryption";
+import { safePush } from "../../utils/navigation";
 import AuthLayout from "./AuthLayout";
 
 // ---------------------------------------------------------------------------
@@ -689,7 +690,7 @@ export default function ForgotPassword() {
             Remembered your password?{" "}
             <Text
               className="text-[#F97316] font-semibold"
-              onPress={() => router.push("/login")}
+              onPress={() => safePush(router, "/login")}
             >
               Log in
             </Text>

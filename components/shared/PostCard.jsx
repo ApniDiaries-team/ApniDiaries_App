@@ -42,6 +42,7 @@ import { getProfilePhotoUrl } from '../../helper/DefaultImageUrl'
 import { formatLastActive } from '../../helper/LastActiveFormatter'
 import { addComment, deleteComment, deletePost, getComments, getUsersByPostLike, toggleLike } from '../../services/posts.api'
 import { followUser, unFollowUser } from '../../services/user.api'
+import { safePush } from '../../utils/navigation'
 
 const ORANGE = '#f97316'
 const ONE_HOUR = 60 * 60 * 1000
@@ -722,9 +723,9 @@ const LikesModal = ({ visible, onClose, postId, likeCount, myId, isDarkMode }) =
   const goProfile = (u) => {
     handleClose()
     setTimeout(() => {
-      if (String(u.id) === String(myId)) router.push('/personal-profile')
+      if (String(u.id) === String(myId)) safePush(router, '/personal-profile')
       else
-        router.push({
+        safePush(router, {
           pathname: '/other-user-profile',
           params: { userId: u.id },
         })
@@ -1160,21 +1161,21 @@ const PostCard = ({ post, onPostDeleted }) => {
   // ── Navigation ──────────────────────────────────────────────────────────────
   const goProfile = () => {
     if (!post?.user?.id) return
-    if (String(post.user.id) === String(myId)) router.push('/personal-profile')
+    if (String(post.user.id) === String(myId)) safePush(router, '/personal-profile')
     else
-      router.push({
+      safePush(router, {
         pathname: '/other-user-profile',
         params: { userId: post.user.id },
       })
   }
   const goUserProfile = (userId) => {
     if (!userId) return
-    if (String(userId) === String(myId)) router.push('/personal-profile')
-    else router.push({ pathname: '/other-user-profile', params: { userId } })
+    if (String(userId) === String(myId)) safePush(router, '/personal-profile')
+    else safePush(router, { pathname: '/other-user-profile', params: { userId } })
   }
   const goCity = () => {
     if (!city) return
-    router.push({ pathname: '/city-details', params: { cityName: city } })
+    safePush(router, { pathname: '/city-details', params: { cityName: city } })
   }
 
   // ── Like ────────────────────────────────────────────────────────────────────

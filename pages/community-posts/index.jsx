@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fonts } from "../../constants/theme";
 import { AppContext } from "../../context/AppContext";
 import { useDarkMode } from "../../context/DarkModeContext";
+import { safePush } from "../../utils/navigation";
 import { getCachedFeed, getCityPostCounts, getFeed, getNotificationPostById } from "../../services/posts.api";
 import PostCard, { AudioManager } from "./components/PostCard"; // ← ADD: import AudioManager
 
@@ -172,6 +173,7 @@ const CommunityPosts = () => {
 
   const searchRef = useRef(null);
   const loadingRef = useRef(false);
+  const lastLoadedAtRef = useRef(0);
 
   useEffect(() => {
     if (!requestedPostId) {
@@ -244,8 +246,12 @@ const CommunityPosts = () => {
     try {
       const res = await getFeed(1, cursor, user?.id);
       const incoming = res.data?.posts || [];
-      if (reset) setPosts(incoming);
-      else setPosts((prev) => [...prev, ...incoming]);
+      if (reset) {
+        setPosts(incoming);
+        lastLoadedAtRef.current = Date.now();
+      } else {
+        setPosts((prev) => [...prev, ...incoming]);
+      }
       setHasMore(res.data?.hasMore || false);
       setNextCursor(res.data?.nextCursor || null);
     } catch {
@@ -257,10 +263,13 @@ const CommunityPosts = () => {
 
   useFocusEffect(
     useCallback(() => {
-      loadPosts(null, true);
-    }, [loadPosts]),
+      const stale = Date.now() - lastLoadedAtRef.current > 30000;
+      if (posts.length === 0 || stale) {
+        loadPosts(null, true);
+      }
+    }, [loadPosts, posts.length]),
   );
-  const removePost = (id) => setPosts((p) => p.filter((x) => x.id !== id));
+  const removePost = useCallback((id) => setPosts((p) => p.filter((x) => x.id !== id)), []);
 
   // ── Filter / sort ────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -314,7 +323,7 @@ const CommunityPosts = () => {
   }, [hasMore, loading, nextCursor]);
 
   // ── List header ───────────────────────────────────────────────────────────────
-  const ListHeader = () => (
+  const listHeader = useMemo(() => (
     <View>
       {showCities && cities.length > 0 && (
         <ScrollView
@@ -449,10 +458,10 @@ const CommunityPosts = () => {
         </View>
       ) : null}
     </View>
-  )
+  ), [showCities, cities, selectedCity, searchQuery, filtered.length, S, surf, bdr, dk]);
 
   // ── List empty ────────────────────────────────────────────────────────────────
-  const ListEmpty = () => {
+  const listEmpty = useMemo(() => {
     if (loading)
       return (
         <View style={{ paddingTop: 8 }}>
@@ -496,7 +505,7 @@ const CommunityPosts = () => {
           Be the first to share your adventure
         </Text>
         <Pressable
-          onPress={() => router.push("/create-post")}
+          onPress={() => safePush(router, "/create-post")}
           style={{
             flexDirection: "row",
             alignItems: "center",
@@ -520,10 +529,10 @@ const CommunityPosts = () => {
         </Pressable>
       </View>
     );
-  };
+  }, [loading, dk, selectedCity, router]);
 
   // ── List footer ───────────────────────────────────────────────────────────────
-  const ListFooter = () => {
+  const listFooter = useMemo(() => {
     if (loading && posts.length > 0) return <LoadingDots />;
     if (!hasMore && filtered.length > 0 && !loading) {
       return (
@@ -543,7 +552,7 @@ const CommunityPosts = () => {
       );
     }
     return <View style={{ height: 120 }} />;
-  };
+  }, [loading, posts.length, hasMore, filtered.length, dk]);
 
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: 0 }}>
@@ -669,7 +678,7 @@ const CommunityPosts = () => {
 
           {/* Post button */}
           <Pressable
-            onPress={() => router.push('/create-post')}
+            onPress={() => safePush(router, '/create-post')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -737,9 +746,9 @@ const CommunityPosts = () => {
         data={filtered}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderPost}
-        ListHeaderComponent={<ListHeader />}
-        ListEmptyComponent={<ListEmpty />}
-        ListFooterComponent={<ListFooter />}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.4}
         showsVerticalScrollIndicator={false}
@@ -757,10 +766,10 @@ const CommunityPosts = () => {
 
       {/* ── FAB ──────────────────────────────────────────────────────────────── */}
       <Pressable
-        onPress={() => router.push('/create-post')}
+        onPress={() => safePush(router, '/create-post')}
         style={{
           position: 'absolute',
-          bottom: insets.bottom + 20,
+          bottom: Math.max(insets.bottom, 12) + 80,
           right: 20,
           width: 56,
           height: 56,

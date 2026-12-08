@@ -24,7 +24,7 @@ export default function ProtectedLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, freezeOnBlur: true }}>
       {/* Define screens here or let them be auto-discovered, but explicitly listing screenOptions is good practice for titles/headers if we wanted them. 
            For now, headerShown: false keeps it simple as requested. */}
     </Stack>

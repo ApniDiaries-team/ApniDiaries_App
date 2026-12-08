@@ -5,6 +5,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import Icon from "../../../components/AppIcon";
 import { Fonts } from "../../../constants/theme";
 import { useDarkMode } from "../../../context/DarkModeContext";
+import { safePush } from "../../../utils/navigation";
 
 const FeaturedSection = ({ featuredCities }) => {
   const router = useRouter();
@@ -212,7 +213,7 @@ const CityItem = ({ city, isDarkMode, router }) => {
           {/* Plan Trip — matches web: Button variant='default' iconName='Luggage' */}
           <Pressable
             onPress={() =>
-              router.push({
+              safePush(router, {
                 pathname: "/trips",
                 params: { cityId: city?.id, cityName: city?.name },
               })
@@ -239,7 +240,7 @@ const CityItem = ({ city, isDarkMode, router }) => {
           {/* Explore — matches web: bg-white/10 border-white/30 hover:bg-white/20 hover:border-white/40 */}
           <Pressable
             onPress={() =>
-              router.push({
+              safePush(router, {
                 pathname: "/city-details",
                 params: { id: city?.id },
               })

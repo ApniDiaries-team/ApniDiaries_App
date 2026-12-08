@@ -12,6 +12,7 @@ import Svg, { Path } from "react-native-svg";
 import Toast from "react-native-toast-message";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
+import { safePush } from "../../utils/navigation";
 import AuthLayout from "./AuthLayout";
 
 // ── Icon components ───────────────────────────────────────
@@ -197,7 +198,7 @@ export default function Login() {
 
           </View>
           <TouchableOpacity
-            onPress={() => router.push("/forgotPassword")}
+            onPress={() => safePush(router, "/forgot-password")}
             disabled={isDisabled}
           >
             <Text
@@ -304,7 +305,7 @@ export default function Login() {
           Don't Have An Account?{" "}
         </Text>
         <TouchableOpacity
-          onPress={() => router.push("/signup")}
+          onPress={() => safePush(router, "/signup")}
           disabled={isDisabled}
         >
           <Text

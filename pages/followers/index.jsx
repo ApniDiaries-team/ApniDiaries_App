@@ -21,6 +21,7 @@ import {
   getFollowingList,
   unFollowUser,
 } from "../../services/user.api";
+import { safePush } from "../../utils/navigation";
 
 const ACCENT = "#A23F00";
 const PAGE_SIZE = 8;
@@ -130,7 +131,7 @@ const ConnectionsPage = () => {
 
   const openProfile = (person) => {
     const handle = person?.username || person?.name?.toLowerCase()?.replace(/\s+/g, "-");
-    router.push({
+    safePush(router, {
       pathname: "/other-user-profile",
       params: { userId: person.id, username: handle },
     });
@@ -148,7 +149,7 @@ const ConnectionsPage = () => {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 112 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

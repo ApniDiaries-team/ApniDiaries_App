@@ -25,6 +25,7 @@ import ProfileTabs from "./components/ProfileTabs";
 import ShareProfileModal from "./components/ShareProfileModal";
 import TravelStatsSection from "./components/TravelStatsSection";
 import { AudioManager } from "./components/PostCard";
+import { safePush } from "../../utils/navigation";
 
 const showToast = (message) => {
   if (Platform.OS === "android") {
@@ -76,9 +77,9 @@ const PersonalProfile = () => {
     ],
   });
 
-  const getUserDetail = async () => {
+  const getUserDetail = async (silent = false) => {
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       const res = await getPersonalDetails();
       if (res?.data?.success) {
         const data = res?.data?.data;
@@ -93,7 +94,7 @@ const PersonalProfile = () => {
     } catch (error) {
       console.log("error in getting user detail", error);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   };
 
@@ -125,7 +126,7 @@ const PersonalProfile = () => {
   };
 
   const handleEditProfile = () => {
-    router.push("/edit-personal-details");
+    safePush(router, "/edit-personal-details");
   };
 
   const handleShareProfile = () => {
@@ -137,11 +138,11 @@ const PersonalProfile = () => {
   };
 
   const handleFollowersClick = () => {
-    router.push({ pathname: "/followers", params: { userId: profileData?.user?.id, tab: "followers" } });
+    safePush(router, { pathname: "/followers", params: { userId: profileData?.user?.id, tab: "followers" } });
   };
 
   const handleFollowingClick = () => {
-    router.push({ pathname: "/following", params: { userId: profileData?.user?.id, tab: "following" } });
+    safePush(router, { pathname: "/following", params: { userId: profileData?.user?.id, tab: "following" } });
   };
 
   const handleBackClick = () => {
@@ -154,12 +155,12 @@ const PersonalProfile = () => {
 
   useFocusEffect(
     useCallback(() => {
-      getUserDetail();
+      getUserDetail(Boolean(profileData?.user?.id));
       return () => {
         // ✅ Stop all audio when leaving this profile page
         AudioManager.pauseAll();
       };
-    }, [])
+    }, [profileData?.user?.id])
   );
 
   const profileUrl = `https://apnidiaries.com/profile/${profileData?.user?.name
@@ -217,7 +218,7 @@ const PersonalProfile = () => {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={{ paddingBottom: 112 }}
         showsVerticalScrollIndicator={false}
         onScroll={handleScroll}
         scrollEventThrottle={16}

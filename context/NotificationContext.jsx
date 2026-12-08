@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { clearAllNotifications, getNotifications, markAllRead as apiMarkAllRead, markNotificationRead } from '../services/notification.api';
 import { AppContext } from './AppContext';
 import { socket } from '../lib/sockets';
@@ -111,18 +111,29 @@ export const NotificationProvider = ({ children }) => {
     };
   }, [user?.id, refreshNotifications]);
 
+  const value = useMemo(() => ({
+    notifications,
+    unreadCount,
+    isLoading,
+    markAllRead,
+    markOneRead,
+    respondToFriendRequest,
+    clearAll,
+    refreshNotifications,
+    setNotifications,
+  }), [
+    notifications,
+    unreadCount,
+    isLoading,
+    markAllRead,
+    markOneRead,
+    respondToFriendRequest,
+    clearAll,
+    refreshNotifications,
+  ]);
+
   return (
-    <NotificationContext.Provider value={{
-      notifications,
-      unreadCount,
-      isLoading,
-      markAllRead,
-      markOneRead,
-      respondToFriendRequest,
-      clearAll,
-      refreshNotifications,
-      setNotifications,
-    }}>
+    <NotificationContext.Provider value={value}>
       {children}
     </NotificationContext.Provider>
   );

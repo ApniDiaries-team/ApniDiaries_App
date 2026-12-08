@@ -37,7 +37,7 @@ const SearchUser = () => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 40, paddingBottom: 64 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 40, paddingBottom: 112 }}>
         <View style={{ width: '100%', maxWidth: 672, alignSelf: 'center', paddingHorizontal: 20 }}>
           {!searchQuery.trim() && (
             <View style={{ alignItems: 'center', marginBottom: 40 }}>
